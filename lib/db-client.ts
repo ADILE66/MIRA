@@ -9,6 +9,9 @@ import {
   ModuleType,
   JobPostingRequirement,
   CandidateApplication,
+  UpskillingEnrollment,
+  BusinessGameCohort,
+  OnboardingTrack,
 } from './types';
 import {
   getStore,
@@ -18,6 +21,9 @@ import {
   INITIAL_SCENARIOS,
   INITIAL_JOB_POSTINGS,
   INITIAL_CANDIDATE_APPLICATIONS,
+  INITIAL_UPSKILLING_ENROLLMENTS,
+  INITIAL_BUSINESS_GAME_COHORTS,
+  INITIAL_ONBOARDING_TRACKS,
   SAMPLE_EVALUATION_SESSION,
   SAMPLE_RECRUITMENT_SESSION,
 } from './seed-data';
@@ -214,6 +220,64 @@ export class DatabaseRepository {
         );
       `;
 
+      await sql`
+        CREATE TABLE IF NOT EXISTS upskilling_enrollments (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL,
+          user_id TEXT NOT NULL,
+          learner_name TEXT NOT NULL,
+          learner_email TEXT NOT NULL,
+          department TEXT,
+          scenario_id TEXT NOT NULL,
+          scenario_title TEXT NOT NULL,
+          t0_diagnostic_score INT DEFAULT 0,
+          t0_weaknesses JSONB,
+          t1_post_score INT,
+          delta_progress_pct INT DEFAULT 0,
+          effective_minutes_logged INT DEFAULT 0,
+          attempts_count INT DEFAULT 0,
+          certification_status TEXT DEFAULT 'in_progress',
+          recommended_remediation_ids JSONB,
+          csf_dossier_code TEXT NOT NULL,
+          attendance_dates JSONB,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        );
+      `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS business_game_cohorts (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          instructor_name TEXT NOT NULL,
+          active_quarter INT DEFAULT 1,
+          is_paused BOOLEAN DEFAULT FALSE,
+          active_macro_shock JSONB,
+          teams JSONB NOT NULL,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        );
+      `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS onboarding_tracks (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL,
+          employee_name TEXT NOT NULL,
+          employee_email TEXT NOT NULL,
+          role_title TEXT NOT NULL,
+          department TEXT,
+          start_date TEXT NOT NULL,
+          checklist JSONB NOT NULL,
+          anti_social_engineering_score INT,
+          trap_scenarios_passed JSONB,
+          passport_issued BOOLEAN DEFAULT FALSE,
+          passport_code TEXT,
+          passport_issued_at TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        );
+      `;
+
       // 2. Check if organizations need seeding
       const existingOrgs = await sql`SELECT COUNT(*)::int as count FROM organizations;`;
       if (existingOrgs[0]?.count === 0) {
@@ -305,6 +369,71 @@ export class DatabaseRepository {
               ${cand.simulationSessionId || null}, ${cand.simulationScore ?? null},
               ${cand.videoInterviewResult ? JSON.stringify(cand.videoInterviewResult) : null},
               ${cand.finalInterviewSlot || null}, ${cand.politeRejectionDraft || null}
+            )
+            ON CONFLICT (id) DO NOTHING;
+          `;
+        }
+      }
+
+      // 5. Check if upskilling_enrollments need seeding
+      const existingUpskill = await sql`SELECT COUNT(*)::int as count FROM upskilling_enrollments;`;
+      if (existingUpskill[0]?.count === 0) {
+        for (const u of INITIAL_UPSKILLING_ENROLLMENTS) {
+          await sql`
+            INSERT INTO upskilling_enrollments (
+              id, organization_id, user_id, learner_name, learner_email, department,
+              scenario_id, scenario_title, t0_diagnostic_score, t0_weaknesses,
+              t1_post_score, delta_progress_pct, effective_minutes_logged, attempts_count,
+              certification_status, recommended_remediation_ids, csf_dossier_code, attendance_dates
+            )
+            VALUES (
+              ${u.id}, ${u.organizationId}, ${u.userId}, ${u.learnerName}, ${u.learnerEmail},
+              ${u.department}, ${u.scenarioId}, ${u.scenarioTitle}, ${u.t0DiagnosticScore},
+              ${JSON.stringify(u.t0Weaknesses)}, ${u.t1PostScore ?? null}, ${u.deltaProgressPct},
+              ${u.effectiveMinutesLogged}, ${u.attemptsCount}, ${u.certificationStatus},
+              ${JSON.stringify(u.recommendedRemediationIds)}, ${u.csfDossierCode},
+              ${JSON.stringify(u.attendanceDates)}
+            )
+            ON CONFLICT (id) DO NOTHING;
+          `;
+        }
+      }
+
+      // 6. Check if business_game_cohorts need seeding
+      const existingCohorts = await sql`SELECT COUNT(*)::int as count FROM business_game_cohorts;`;
+      if (existingCohorts[0]?.count === 0) {
+        for (const co of INITIAL_BUSINESS_GAME_COHORTS) {
+          await sql`
+            INSERT INTO business_game_cohorts (
+              id, organization_id, title, instructor_name, active_quarter, is_paused,
+              active_macro_shock, teams
+            )
+            VALUES (
+              ${co.id}, ${co.organizationId}, ${co.title}, ${co.instructorName},
+              ${co.activeQuarter}, ${co.isPaused},
+              ${co.activeMacroShock ? JSON.stringify(co.activeMacroShock) : null},
+              ${JSON.stringify(co.teams)}
+            )
+            ON CONFLICT (id) DO NOTHING;
+          `;
+        }
+      }
+
+      // 7. Check if onboarding_tracks need seeding
+      const existingOnboarding = await sql`SELECT COUNT(*)::int as count FROM onboarding_tracks;`;
+      if (existingOnboarding[0]?.count === 0) {
+        for (const ob of INITIAL_ONBOARDING_TRACKS) {
+          await sql`
+            INSERT INTO onboarding_tracks (
+              id, organization_id, employee_name, employee_email, role_title, department,
+              start_date, checklist, anti_social_engineering_score, trap_scenarios_passed,
+              passport_issued, passport_code, passport_issued_at
+            )
+            VALUES (
+              ${ob.id}, ${ob.organizationId}, ${ob.employeeName}, ${ob.employeeEmail},
+              ${ob.roleTitle}, ${ob.department}, ${ob.startDate}, ${JSON.stringify(ob.checklist)},
+              ${ob.antiSocialEngineeringScore ?? null}, ${JSON.stringify(ob.trapScenariosPassed)},
+              ${ob.passportIssued}, ${ob.passportCode || null}, ${ob.passportIssuedAt || null}
             )
             ON CONFLICT (id) DO NOTHING;
           `;
@@ -1096,6 +1225,202 @@ export class DatabaseRepository {
       store.candidateApplications.unshift(merged);
     }
     return merged;
+  }
+
+  // --- MODULE 01 : UPSKILLING & DOSSIERS CSF ---
+  public async getUpskillingEnrollments(organizationId: string): Promise<UpskillingEnrollment[]> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, organization_id as "organizationId", user_id as "userId",
+                 learner_name as "learnerName", learner_email as "learnerEmail", department,
+                 scenario_id as "scenarioId", scenario_title as "scenarioTitle",
+                 t0_diagnostic_score as "t0DiagnosticScore", t0_weaknesses as "t0Weaknesses",
+                 t1_post_score as "t1PostScore", delta_progress_pct as "deltaProgressPct",
+                 effective_minutes_logged as "effectiveMinutesLogged", attempts_count as "attemptsCount",
+                 certification_status as "certificationStatus",
+                 recommended_remediation_ids as "recommendedRemediationIds",
+                 csf_dossier_code as "csfDossierCode", attendance_dates as "attendanceDates",
+                 created_at as "createdAt", updated_at as "updatedAt"
+          FROM upskilling_enrollments
+          WHERE organization_id = ${organizationId}
+          ORDER BY updated_at DESC;
+        `;
+        if (rows.length > 0) return rows as unknown as UpskillingEnrollment[];
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getUpskillingEnrollments:', err);
+      }
+    }
+
+    const store = getStore();
+    return store.upskillingEnrollments.filter((u) => u.organizationId === organizationId);
+  }
+
+  public async saveUpskillingEnrollment(enrollment: UpskillingEnrollment): Promise<UpskillingEnrollment> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          INSERT INTO upskilling_enrollments (
+            id, organization_id, user_id, learner_name, learner_email, department,
+            scenario_id, scenario_title, t0_diagnostic_score, t0_weaknesses,
+            t1_post_score, delta_progress_pct, effective_minutes_logged, attempts_count,
+            certification_status, recommended_remediation_ids, csf_dossier_code, attendance_dates, updated_at
+          )
+          VALUES (
+            ${enrollment.id}, ${enrollment.organizationId}, ${enrollment.userId}, ${enrollment.learnerName},
+            ${enrollment.learnerEmail}, ${enrollment.department}, ${enrollment.scenarioId}, ${enrollment.scenarioTitle},
+            ${enrollment.t0DiagnosticScore}, ${JSON.stringify(enrollment.t0Weaknesses)},
+            ${enrollment.t1PostScore ?? null}, ${enrollment.deltaProgressPct},
+            ${enrollment.effectiveMinutesLogged}, ${enrollment.attemptsCount},
+            ${enrollment.certificationStatus}, ${JSON.stringify(enrollment.recommendedRemediationIds)},
+            ${enrollment.csfDossierCode}, ${JSON.stringify(enrollment.attendanceDates)}, NOW()
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            t1_post_score = EXCLUDED.t1_post_score,
+            delta_progress_pct = EXCLUDED.delta_progress_pct,
+            effective_minutes_logged = EXCLUDED.effective_minutes_logged,
+            attempts_count = EXCLUDED.attempts_count,
+            certification_status = EXCLUDED.certification_status,
+            recommended_remediation_ids = EXCLUDED.recommended_remediation_ids,
+            attendance_dates = EXCLUDED.attendance_dates,
+            updated_at = NOW();
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour saveUpskillingEnrollment:', err);
+      }
+    }
+
+    const store = getStore();
+    const idx = store.upskillingEnrollments.findIndex((u) => u.id === enrollment.id);
+    if (idx !== -1) store.upskillingEnrollments[idx] = enrollment;
+    else store.upskillingEnrollments.unshift(enrollment);
+    return enrollment;
+  }
+
+  // --- MODULE 02 : BUSINESS GAME COHORTES MULTI-ÉQUIPES ---
+  public async getBusinessGameCohorts(organizationId: string): Promise<BusinessGameCohort[]> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, organization_id as "organizationId", title, instructor_name as "instructorName",
+                 active_quarter as "activeQuarter", is_paused as "isPaused",
+                 active_macro_shock as "activeMacroShock", teams, created_at as "createdAt"
+          FROM business_game_cohorts
+          WHERE organization_id = ${organizationId}
+          ORDER BY created_at DESC;
+        `;
+        if (rows.length > 0) return rows as unknown as BusinessGameCohort[];
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getBusinessGameCohorts:', err);
+      }
+    }
+
+    const store = getStore();
+    return store.businessGameCohorts.filter((c) => c.organizationId === organizationId);
+  }
+
+  public async saveBusinessGameCohort(cohort: BusinessGameCohort): Promise<BusinessGameCohort> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          INSERT INTO business_game_cohorts (
+            id, organization_id, title, instructor_name, active_quarter, is_paused, active_macro_shock, teams
+          )
+          VALUES (
+            ${cohort.id}, ${cohort.organizationId}, ${cohort.title}, ${cohort.instructorName},
+            ${cohort.activeQuarter}, ${cohort.isPaused},
+            ${cohort.activeMacroShock ? JSON.stringify(cohort.activeMacroShock) : null},
+            ${JSON.stringify(cohort.teams)}
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            active_quarter = EXCLUDED.active_quarter,
+            is_paused = EXCLUDED.is_paused,
+            active_macro_shock = EXCLUDED.active_macro_shock,
+            teams = EXCLUDED.teams;
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour saveBusinessGameCohort:', err);
+      }
+    }
+
+    const store = getStore();
+    const idx = store.businessGameCohorts.findIndex((c) => c.id === cohort.id);
+    if (idx !== -1) store.businessGameCohorts[idx] = cohort;
+    else store.businessGameCohorts.unshift(cohort);
+    return cohort;
+  }
+
+  // --- MODULE 04 : ONBOARDING J1-J30 & PASSEPORTS HABILITATION ---
+  public async getOnboardingTracks(organizationId: string): Promise<OnboardingTrack[]> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, organization_id as "organizationId", employee_name as "employeeName",
+                 employee_email as "employeeEmail", role_title as "roleTitle", department,
+                 start_date as "startDate", checklist,
+                 anti_social_engineering_score as "antiSocialEngineeringScore",
+                 trap_scenarios_passed as "trapScenariosPassed",
+                 passport_issued as "passportIssued", passport_code as "passportCode",
+                 passport_issued_at as "passportIssuedAt", created_at as "createdAt"
+          FROM onboarding_tracks
+          WHERE organization_id = ${organizationId}
+          ORDER BY created_at DESC;
+        `;
+        if (rows.length > 0) return rows as unknown as OnboardingTrack[];
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getOnboardingTracks:', err);
+      }
+    }
+
+    const store = getStore();
+    return store.onboardingTracks.filter((o) => o.organizationId === organizationId);
+  }
+
+  public async saveOnboardingTrack(track: OnboardingTrack): Promise<OnboardingTrack> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          INSERT INTO onboarding_tracks (
+            id, organization_id, employee_name, employee_email, role_title, department,
+            start_date, checklist, anti_social_engineering_score, trap_scenarios_passed,
+            passport_issued, passport_code, passport_issued_at
+          )
+          VALUES (
+            ${track.id}, ${track.organizationId}, ${track.employeeName}, ${track.employeeEmail},
+            ${track.roleTitle}, ${track.department}, ${track.startDate}, ${JSON.stringify(track.checklist)},
+            ${track.antiSocialEngineeringScore ?? null}, ${JSON.stringify(track.trapScenariosPassed)},
+            ${track.passportIssued}, ${track.passportCode || null}, ${track.passportIssuedAt || null}
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            checklist = EXCLUDED.checklist,
+            anti_social_engineering_score = EXCLUDED.anti_social_engineering_score,
+            trap_scenarios_passed = EXCLUDED.trap_scenarios_passed,
+            passport_issued = EXCLUDED.passport_issued,
+            passport_code = EXCLUDED.passport_code,
+            passport_issued_at = EXCLUDED.passport_issued_at;
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour saveOnboardingTrack:', err);
+      }
+    }
+
+    const store = getStore();
+    const idx = store.onboardingTracks.findIndex((o) => o.id === track.id);
+    if (idx !== -1) store.onboardingTracks[idx] = track;
+    else store.onboardingTracks.unshift(track);
+    return track;
   }
 }
 

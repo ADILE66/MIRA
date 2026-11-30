@@ -303,3 +303,115 @@ export interface CandidateApplication {
   politeRejectionDraft?: string;
   createdAt: string;
 }
+
+// ============================================================================
+// MODULE 01 : FORMATION & UPSKILLING (DIAGNOSTIC T0/T1 & DOSSIER CSF OFPPT/GIAC)
+// ============================================================================
+
+export interface UpskillingEnrollment {
+  id: string;
+  organizationId: string;
+  userId: string;
+  learnerName: string;
+  learnerEmail: string;
+  department: string;
+  scenarioId: string;
+  scenarioTitle: string;
+  t0DiagnosticScore: number; // 0-100 pré-formation
+  t0Weaknesses: string[];
+  t1PostScore?: number; // 0-100 post-formation / simulation
+  deltaProgressPct: number;
+  effectiveMinutesLogged: number;
+  attemptsCount: number;
+  certificationStatus: 'remediation_needed' | 'in_progress' | 'certified_ready';
+  recommendedRemediationIds: string[];
+  csfDossierCode: string; // Ex: CSF-OFPPT-2026-0412
+  attendanceDates: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+// ============================================================================
+// MODULE 02 : BUSINESS GAME MULTI-ÉQUIPES, CONSOLE PROFESSEUR & P&L TRIMESTRIEL
+// ============================================================================
+
+export interface BusinessGameQuarterFinancials {
+  quarter: number; // 1..4
+  revenueMad: number;
+  grossMarginMad: number;
+  grossMarginPct: number;
+  ebitdaMad: number;
+  workingCapitalMad: number; // BFR
+  netCashMad: number;
+  marketSharePct: number;
+}
+
+export interface BusinessGameDecision {
+  quarter: number;
+  marketingBudgetMad: number;
+  rdBudgetMad: number;
+  priceDeltaPct: number; // -10 to +15
+  expansionDecision: string;
+  macroShockApplied?: string;
+}
+
+export interface BusinessGameTeam {
+  id: string;
+  teamName: string;
+  leaderName: string;
+  strategyFocus: 'Croissance Agressive' | 'Rentabilité & Cash' | 'Innovation & R&D' | 'Conformité & Export';
+  currentQuarter: number;
+  decisionsHistory: BusinessGameDecision[];
+  financials: BusinessGameQuarterFinancials[];
+  overallRankScore: number;
+}
+
+export interface BusinessGameMacroShock {
+  id: string;
+  title: string;
+  description: string;
+  revenueImpactPct: number;
+  marginImpactPct: number;
+}
+
+export interface BusinessGameCohort {
+  id: string;
+  organizationId: string;
+  title: string;
+  instructorName: string;
+  activeQuarter: number; // 1..4
+  isPaused: boolean;
+  activeMacroShock: BusinessGameMacroShock | null;
+  teams: BusinessGameTeam[];
+  createdAt: string;
+}
+
+// ============================================================================
+// MODULE 04 : ONBOARDING J1-J30, PIÈGES CYBER/CNDP & PASSEPORT HABILITATION
+// ============================================================================
+
+export interface OnboardingMilestone {
+  id: string;
+  dayMilestone: 'J1' | 'J7' | 'J15' | 'J30';
+  title: string;
+  category: 'Charte RAG' | 'Cybersécurité DGSSI' | 'CNDP Loi 09-08' | 'Outils & Process';
+  completed: boolean;
+  completedAt?: string;
+}
+
+export interface OnboardingTrack {
+  id: string;
+  organizationId: string;
+  employeeName: string;
+  employeeEmail: string;
+  roleTitle: string;
+  department: string;
+  startDate: string;
+  checklist: OnboardingMilestone[];
+  antiSocialEngineeringScore?: number; // 0-100
+  trapScenariosPassed: string[];
+  passportIssued: boolean;
+  passportCode?: string;
+  passportIssuedAt?: string;
+  createdAt: string;
+}

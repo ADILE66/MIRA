@@ -29,6 +29,9 @@ import PricingView from '@/components/PricingView';
 import AuthModal from '@/components/AuthModal';
 import MiraLogo from '@/components/MiraLogo';
 import RecruitmentPipelineView from '@/components/RecruitmentPipelineView';
+import UpskillingWorkspaceView from '@/components/UpskillingWorkspaceView';
+import BusinessGameArenaView from '@/components/BusinessGameArenaView';
+import OnboardingJourneyView from '@/components/OnboardingJourneyView';
 import { DEMO_ENTERPRISE_PERSONAS, DemoEnterprisePersona } from '@/lib/auth';
 import {
   Play,
@@ -55,7 +58,10 @@ type MainView =
   | 'catalog'
   | 'cockpit'
   | 'studio'
+  | 'upskilling_suite'
+  | 'business_game_suite'
   | 'recruitment_pipeline'
+  | 'onboarding_suite'
   | 'debrief'
   | 'pricing'
   | 'architecture';
@@ -101,6 +107,7 @@ export default function MiraStudioPlatformPage() {
   const [authTargetFeature, setAuthTargetFeature] = useState<string | undefined>(undefined);
   const [isUserMenuOpen, setIsUserMenuOpen] = useState<boolean>(false);
   const [isTenantMenuOpen, setIsTenantMenuOpen] = useState<boolean>(false);
+  const [isSuitesMenuOpen, setIsSuitesMenuOpen] = useState<boolean>(false);
 
   // Sync with server-side auth & bootstrap store
   useEffect(() => {
@@ -144,12 +151,13 @@ export default function MiraStudioPlatformPage() {
     function handleClickOutside() {
       setIsUserMenuOpen(false);
       setIsTenantMenuOpen(false);
+      setIsSuitesMenuOpen(false);
     }
-    if (isUserMenuOpen || isTenantMenuOpen) {
+    if (isUserMenuOpen || isTenantMenuOpen || isSuitesMenuOpen) {
       window.addEventListener('click', handleClickOutside);
       return () => window.removeEventListener('click', handleClickOutside);
     }
-  }, [isUserMenuOpen, isTenantMenuOpen]);
+  }, [isUserMenuOpen, isTenantMenuOpen, isSuitesMenuOpen]);
 
   const handleAuthSuccess = (user: UserProfile, organization: OrganizationTenant) => {
     setCurrentUser(user);
@@ -385,8 +393,111 @@ export default function MiraStudioPlatformPage() {
         <nav className="hidden md:flex items-center gap-1.5 text-xs font-semibold">
           {[
             { id: 'landing', label: 'Accueil' },
-            { id: 'catalog', label: 'Catalogue 4 Modules' },
-            { id: 'recruitment_pipeline', label: 'Recrutement IA' },
+            { id: 'catalog', label: 'Catalogue' },
+          ].map((item) => {
+            const isActive = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => setActiveView(item.id as MainView)}
+                className={`px-3 py-1.5 rounded transition-all cursor-pointer ${
+                  isActive
+                    ? 'bg-light-secondary-container text-light-primary font-bold shadow-xs'
+                    : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+
+          {/* Suites Métiers (4) Dropdown */}
+          <div className="relative">
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsSuitesMenuOpen(!isSuitesMenuOpen);
+                setIsUserMenuOpen(false);
+                setIsTenantMenuOpen(false);
+              }}
+              className={`px-3 py-1.5 rounded transition-all cursor-pointer flex items-center gap-1 ${
+                [
+                  'upskilling_suite',
+                  'business_game_suite',
+                  'recruitment_pipeline',
+                  'onboarding_suite',
+                ].includes(activeView)
+                  ? 'bg-light-secondary-container text-light-primary font-bold shadow-xs'
+                  : 'text-light-on-surface-variant hover:text-light-on-surface hover:bg-light-surface-container'
+              }`}
+            >
+              <span>Suites Métiers (4)</span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 transition-transform ${
+                  isSuitesMenuOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isSuitesMenuOpen && (
+              <div
+                className="absolute left-0 mt-2 w-80 bg-light-surface-container-lowest rounded-xl shadow-xl border border-light-outline-variant p-2 z-50 space-y-1 animate-in fade-in slide-in-from-top-2 duration-150"
+                onClick={(e) => e.stopPropagation()}
+              >
+                {[
+                  {
+                    id: 'upskilling_suite',
+                    badge: '01',
+                    title: 'Formation & Dossier CSF',
+                    desc: 'Diagnostic T0/T1 & attestations OFPPT/GIAC',
+                  },
+                  {
+                    id: 'business_game_suite',
+                    badge: '02',
+                    title: 'Business Game Multi-Équipes',
+                    desc: 'Leaderboard, P&L trimestriel & Console Prof',
+                  },
+                  {
+                    id: 'recruitment_pipeline',
+                    badge: '03',
+                    title: 'Recrutement IA (4 Étages)',
+                    desc: 'Loi 65-99, Blind CV, Tests & Vidéo WebRTC',
+                  },
+                  {
+                    id: 'onboarding_suite',
+                    badge: '04',
+                    title: 'Onboarding J1–J30 & Cyber',
+                    desc: 'Pièges DGSSI/CNDP & Passeport Habilitation',
+                  },
+                ].map((s) => (
+                  <button
+                    key={s.id}
+                    onClick={() => {
+                      setIsSuitesMenuOpen(false);
+                      setActiveView(s.id as MainView);
+                    }}
+                    className={`w-full text-left p-2.5 rounded-lg transition-colors cursor-pointer flex items-start gap-2.5 ${
+                      activeView === s.id
+                        ? 'bg-light-secondary-container/40 text-light-primary font-bold'
+                        : 'hover:bg-light-surface-container text-light-on-surface'
+                    }`}
+                  >
+                    <span className="px-1.5 py-0.5 rounded bg-light-primary text-white font-mono text-[10px] font-bold shrink-0 mt-0.5">
+                      {s.badge}
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-xs font-bold truncate">{s.title}</div>
+                      <div className="text-[10px] text-light-on-surface-variant font-normal">
+                        {s.desc}
+                      </div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {[
             { id: 'cockpit', label: 'Cockpit' },
             { id: 'studio', label: 'Studio RAG' },
             { id: 'debrief', label: 'Évaluations' },
@@ -786,6 +897,58 @@ export default function MiraStudioPlatformPage() {
                 </div>
               </div>
 
+              {/* 4 End-to-End Suites Quick Launcher */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                  {
+                    view: 'upskilling_suite',
+                    code: 'SUITE 01',
+                    title: 'Upskilling & Dossier CSF',
+                    desc: 'Diagnostic T0/T1 + Export attestation OFPPT / GIAC',
+                  },
+                  {
+                    view: 'business_game_suite',
+                    code: 'SUITE 02',
+                    title: 'Business Game Multi-Équipes',
+                    desc: 'Leaderboard Live, P&L Q1–Q4 & Console Professeur',
+                  },
+                  {
+                    view: 'recruitment_pipeline',
+                    code: 'SUITE 03',
+                    title: 'Recrutement IA (4 Étages)',
+                    desc: 'Loi 65-99, Blind CV, OSINT, Tests & Vidéo WebRTC',
+                  },
+                  {
+                    view: 'onboarding_suite',
+                    code: 'SUITE 04',
+                    title: 'Onboarding J1–J30 & Cyber',
+                    desc: 'Pièges DGSSI/CNDP & Passeport d’Habilitation',
+                  },
+                ].map((suite) => (
+                  <button
+                    key={suite.view}
+                    onClick={() => setActiveView(suite.view as MainView)}
+                    className="p-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant hover:border-light-primary text-left transition-all cursor-pointer group flex flex-col justify-between space-y-2 shadow-2xs"
+                  >
+                    <div>
+                      <span className="px-2 py-0.5 rounded bg-light-secondary-container text-light-primary font-mono text-[10px] font-bold">
+                        {suite.code}
+                      </span>
+                      <h3 className="text-sm font-bold text-light-on-surface font-headline mt-2 group-hover:text-light-primary transition-colors">
+                        {suite.title}
+                      </h3>
+                      <p className="text-[11px] text-light-on-surface-variant mt-1">
+                        {suite.desc}
+                      </p>
+                    </div>
+                    <div className="text-[11px] font-semibold text-light-primary flex items-center gap-1 pt-1">
+                      <span>Ouvrir la Suite Complète</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                    </div>
+                  </button>
+                ))}
+              </div>
+
               {/* Scenarios Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {filteredScenarios.map((scenario) => {
@@ -1050,6 +1213,33 @@ export default function MiraStudioPlatformPage() {
             onStartSimulation={handleStartSimulation}
           />
         )}
+
+        {/* VIEW 8: MODULE 01 UPSKILLING T0/T1 & CSF (OFPPT/GIAC) */}
+        {activeView === 'upskilling_suite' && (
+          <UpskillingWorkspaceView
+            organization={activeOrg}
+            scenarios={scenarios}
+            onStartSimulation={handleStartSimulation}
+          />
+        )}
+
+        {/* VIEW 9: MODULE 02 BUSINESS GAME MULTI-TEAMS & INSTRUCTOR CONSOLE */}
+        {activeView === 'business_game_suite' && (
+          <BusinessGameArenaView
+            organization={activeOrg}
+            scenarios={scenarios}
+            onStartSimulation={handleStartSimulation}
+          />
+        )}
+
+        {/* VIEW 10: MODULE 04 ONBOARDING J1-J30 & CYBER/CNDP PASSPORT */}
+        {activeView === 'onboarding_suite' && (
+          <OnboardingJourneyView
+            organization={activeOrg}
+            scenarios={scenarios}
+            onStartSimulation={handleStartSimulation}
+          />
+        )}
       </main>
 
       {/* Clean Corporate Footer — Stitch Design System */}
@@ -1078,10 +1268,28 @@ export default function MiraStudioPlatformPage() {
             Catalogue (4 Modules)
           </button>
           <button
-            onClick={() => setActiveView('recruitment_pipeline')}
-            className="hover:text-light-primary transition-colors cursor-pointer font-semibold text-light-on-surface"
+            onClick={() => setActiveView('upskilling_suite')}
+            className="hover:text-light-primary transition-colors cursor-pointer"
           >
-            Recrutement IA (4 Étages)
+            Upskilling &amp; CSF
+          </button>
+          <button
+            onClick={() => setActiveView('business_game_suite')}
+            className="hover:text-light-primary transition-colors cursor-pointer"
+          >
+            Business Game Arena
+          </button>
+          <button
+            onClick={() => setActiveView('recruitment_pipeline')}
+            className="hover:text-light-primary transition-colors cursor-pointer"
+          >
+            Recrutement IA
+          </button>
+          <button
+            onClick={() => setActiveView('onboarding_suite')}
+            className="hover:text-light-primary transition-colors cursor-pointer"
+          >
+            Onboarding J1–J30
           </button>
           <button
             onClick={() => setActiveView('studio')}

@@ -131,4 +131,59 @@ CREATE TABLE candidate_applications (
 );
 
 CREATE INDEX idx_candidates_org_job_stage ON candidate_applications(organization_id, job_posting_id, stage);
+
+-- 8. Table Module 01 Upskilling & Dossiers CSF (OFPPT / GIAC)
+CREATE TABLE upskilling_enrollments (
+  id TEXT PRIMARY KEY,
+  organization_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  learner_name TEXT NOT NULL,
+  learner_email TEXT NOT NULL,
+  department TEXT,
+  scenario_id TEXT NOT NULL,
+  scenario_title TEXT NOT NULL,
+  t0_diagnostic_score INTEGER NOT NULL DEFAULT 0,
+  t0_weaknesses JSONB NOT NULL DEFAULT '[]'::jsonb,
+  t1_post_score INTEGER,
+  delta_progress_pct INTEGER NOT NULL DEFAULT 0,
+  effective_minutes_logged INTEGER NOT NULL DEFAULT 0,
+  attempts_count INTEGER NOT NULL DEFAULT 0,
+  certification_status TEXT NOT NULL DEFAULT 'in_progress',
+  recommended_remediation_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  csf_dossier_code TEXT NOT NULL,
+  attendance_dates JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 9. Table Module 02 Business Game Cohortes & P&L Multi-Équipes
+CREATE TABLE business_game_cohorts (
+  id TEXT PRIMARY KEY,
+  organization_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  instructor_name TEXT NOT NULL,
+  active_quarter INTEGER NOT NULL DEFAULT 1,
+  is_paused BOOLEAN NOT NULL DEFAULT FALSE,
+  active_macro_shock JSONB,
+  teams JSONB NOT NULL DEFAULT '[]'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 10. Table Module 04 Onboarding J1-J30 & Passeports d'Habilitation Cyber/CNDP
+CREATE TABLE onboarding_tracks (
+  id TEXT PRIMARY KEY,
+  organization_id TEXT NOT NULL,
+  employee_name TEXT NOT NULL,
+  employee_email TEXT NOT NULL,
+  role_title TEXT NOT NULL,
+  department TEXT,
+  start_date TEXT NOT NULL,
+  checklist JSONB NOT NULL DEFAULT '[]'::jsonb,
+  anti_social_engineering_score INTEGER,
+  trap_scenarios_passed JSONB NOT NULL DEFAULT '[]'::jsonb,
+  passport_issued BOOLEAN NOT NULL DEFAULT FALSE,
+  passport_code TEXT,
+  passport_issued_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
 `;

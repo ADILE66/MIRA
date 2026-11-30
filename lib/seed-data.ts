@@ -7,6 +7,9 @@ import {
   EvaluationReport,
   JobPostingRequirement,
   CandidateApplication,
+  UpskillingEnrollment,
+  BusinessGameCohort,
+  OnboardingTrack,
 } from './types';
 
 export const INITIAL_ORGANIZATIONS: OrganizationTenant[] = [
@@ -1544,6 +1547,317 @@ export const INITIAL_CANDIDATE_APPLICATIONS: CandidateApplication[] = [
   },
 ];
 
+export const INITIAL_UPSKILLING_ENROLLMENTS: UpskillingEnrollment[] = [
+  {
+    id: 'upskill-001',
+    organizationId: 'org-atlas-holding',
+    userId: 'usr-sales-vp',
+    learnerName: 'Youssef Berrada',
+    learnerEmail: 'y.berrada@atlastech.ma',
+    department: 'Grands Comptes & Corridors Logistiques',
+    scenarioId: 'scen-flagship-crisis-sales',
+    scenarioTitle: 'Crise Grands Comptes : Menace de Résiliation Maghreb Fret & Logistique (Tanger Med)',
+    t0DiagnosticScore: 54,
+    t0Weaknesses: [
+      'Arbitrage remises tarifaires vs valeur technique (plafond 10%)',
+      'Application stricte Loi 69-21 (plafond règlement 60 jours)',
+    ],
+    t1PostScore: 91,
+    deltaProgressPct: 37,
+    effectiveMinutesLogged: 145,
+    attemptsCount: 2,
+    certificationStatus: 'certified_ready',
+    recommendedRemediationIds: [],
+    csfDossierCode: 'CSF-OFPPT-2026-0412',
+    attendanceDates: ['2026-11-18', '2026-11-20', '2026-11-22'],
+    createdAt: '2026-11-18T09:00:00Z',
+    updatedAt: '2026-11-22T18:10:00Z',
+  },
+  {
+    id: 'upskill-002',
+    organizationId: 'org-atlas-holding',
+    userId: 'usr-candidate-amina',
+    learnerName: 'Amina Bennani',
+    learnerEmail: 'a.bennani@candidat.ma',
+    department: 'Administration des Ventes & Recouvrement',
+    scenarioId: 'scen-compliance-loi-69-21',
+    scenarioTitle: 'Conformité Loi 69-21 (DGI) : Audit Délais de Paiement & Télédéclaration Trimestrielle',
+    t0DiagnosticScore: 45,
+    t0Weaknesses: [
+      'Calcul pénalités de retard DGI (taux directeur + 0,85%/mois)',
+      'Traitement des factures litigieuses dans la télédéclaration trimestrielle',
+    ],
+    t1PostScore: 62,
+    deltaProgressPct: 17,
+    effectiveMinutesLogged: 55,
+    attemptsCount: 1,
+    certificationStatus: 'remediation_needed',
+    recommendedRemediationIds: ['scen-compliance-loi-69-21', 'scen-flagship-crisis-sales'],
+    csfDossierCode: 'CSF-GIAC-2026-0489',
+    attendanceDates: ['2026-11-24'],
+    createdAt: '2026-11-24T10:00:00Z',
+    updatedAt: '2026-11-24T11:30:00Z',
+  },
+];
+
+export const INITIAL_BUSINESS_GAME_COHORTS: BusinessGameCohort[] = [
+  {
+    id: 'cohort-executive-ma-2026',
+    organizationId: 'org-atlas-holding',
+    title: 'Cohorte Executive MBA & COMEX — Expansion FinTech & Cloud Souverain (Q1 → Q4)',
+    instructorName: 'Pr. Karim Tazi',
+    activeQuarter: 2,
+    isPaused: false,
+    activeMacroShock: {
+      id: 'shock-bam-rates',
+      title: 'Resserrage Monétaire & Exigence Délais 60j (Loi 69-21)',
+      description:
+        'Hausse du coût de financement de +75 bps et contrôle strict des délais de paiement fournisseurs : la trésorerie nette devient critique.',
+      revenueImpactPct: -4,
+      marginImpactPct: -2,
+    },
+    teams: [
+      {
+        id: 'team-atlas-alpha',
+        teamName: 'Équipe Atlas Alpha',
+        leaderName: 'Youssef Berrada',
+        strategyFocus: 'Rentabilité & Cash',
+        currentQuarter: 2,
+        decisionsHistory: [
+          {
+            quarter: 1,
+            marketingBudgetMad: 450000,
+            rdBudgetMad: 600000,
+            priceDeltaPct: 3,
+            expansionDecision: 'Consolidation Grands Comptes Casablanca & Tanger Med',
+          },
+          {
+            quarter: 2,
+            marketingBudgetMad: 520000,
+            rdBudgetMad: 750000,
+            priceDeltaPct: 2,
+            expansionDecision: 'Lancement offre Cloud Souverain conforme DGSSI',
+            macroShockApplied: 'Resserrage Monétaire & Loi 69-21',
+          },
+        ],
+        financials: [
+          {
+            quarter: 1,
+            revenueMad: 12400000,
+            grossMarginMad: 5456000,
+            grossMarginPct: 44,
+            ebitdaMad: 2850000,
+            workingCapitalMad: 1850000,
+            netCashMad: 6200000,
+            marketSharePct: 28.5,
+          },
+          {
+            quarter: 2,
+            revenueMad: 13850000,
+            grossMarginMad: 5955500,
+            grossMarginPct: 43,
+            ebitdaMad: 3180000,
+            workingCapitalMad: 1920000,
+            netCashMad: 7150000,
+            marketSharePct: 31.2,
+          },
+        ],
+        overallRankScore: 92,
+      },
+      {
+        id: 'team-toubkal-fintech',
+        teamName: 'Équipe Toubkal FinTech',
+        leaderName: 'Salma El Fassi',
+        strategyFocus: 'Innovation & R&D',
+        currentQuarter: 2,
+        decisionsHistory: [
+          {
+            quarter: 1,
+            marketingBudgetMad: 650000,
+            rdBudgetMad: 950000,
+            priceDeltaPct: 0,
+            expansionDecision: 'Investissement R&D IA Scoring Crédit PME',
+          },
+          {
+            quarter: 2,
+            marketingBudgetMad: 720000,
+            rdBudgetMad: 1100000,
+            priceDeltaPct: 4,
+            expansionDecision: 'Partenariat Bancaire Régional Rabat-Casa',
+            macroShockApplied: 'Resserrage Monétaire & Loi 69-21',
+          },
+        ],
+        financials: [
+          {
+            quarter: 1,
+            revenueMad: 11800000,
+            grossMarginMad: 4956000,
+            grossMarginPct: 42,
+            ebitdaMad: 2210000,
+            workingCapitalMad: 2100000,
+            netCashMad: 5400000,
+            marketSharePct: 26.8,
+          },
+          {
+            quarter: 2,
+            revenueMad: 13200000,
+            grossMarginMad: 5676000,
+            grossMarginPct: 43,
+            ebitdaMad: 2740000,
+            workingCapitalMad: 2150000,
+            netCashMad: 6100000,
+            marketSharePct: 29.4,
+          },
+        ],
+        overallRankScore: 87,
+      },
+      {
+        id: 'team-tanger-logistics',
+        teamName: 'Équipe Tanger Corridor',
+        leaderName: 'Amine Tazi',
+        strategyFocus: 'Croissance Agressive',
+        currentQuarter: 2,
+        decisionsHistory: [
+          {
+            quarter: 1,
+            marketingBudgetMad: 1100000,
+            rdBudgetMad: 350000,
+            priceDeltaPct: -6,
+            expansionDecision: 'Guerre des prix pour capter 35% de part de marché',
+          },
+          {
+            quarter: 2,
+            marketingBudgetMad: 1250000,
+            rdBudgetMad: 300000,
+            priceDeltaPct: -4,
+            expansionDecision: 'Ouverture antenne Afrique de l’Ouest Dakar',
+            macroShockApplied: 'Resserrage Monétaire & Loi 69-21',
+          },
+        ],
+        financials: [
+          {
+            quarter: 1,
+            revenueMad: 14100000,
+            grossMarginMad: 4794000,
+            grossMarginPct: 34,
+            ebitdaMad: 1420000,
+            workingCapitalMad: 3400000,
+            netCashMad: 3100000,
+            marketSharePct: 32.0,
+          },
+          {
+            quarter: 2,
+            revenueMad: 15100000,
+            grossMarginMad: 4681000,
+            grossMarginPct: 31,
+            ebitdaMad: 980000,
+            workingCapitalMad: 4100000,
+            netCashMad: 2050000,
+            marketSharePct: 33.8,
+          },
+        ],
+        overallRankScore: 68,
+      },
+    ],
+    createdAt: '2026-11-15T08:00:00Z',
+  },
+];
+
+export const INITIAL_ONBOARDING_TRACKS: OnboardingTrack[] = [
+  {
+    id: 'onb-001',
+    organizationId: 'org-atlas-holding',
+    employeeName: 'Amine Tazi',
+    employeeEmail: 'a.tazi@engineering-ma.com',
+    roleTitle: 'Tech Lead Cloud Souverain',
+    department: 'DSI & Cybersécurité',
+    startDate: '2026-11-01',
+    checklist: [
+      {
+        id: 'm-1',
+        dayMilestone: 'J1',
+        title: 'Signature Charte Télétravail & Droit à la Déconnexion (Loi 65-99)',
+        category: 'Charte RAG',
+        completed: true,
+        completedAt: '2026-11-01T10:00:00Z',
+      },
+      {
+        id: 'm-2',
+        dayMilestone: 'J7',
+        title: 'Protocole Notification Incident Cyber maCERT / DGSSI (< 4h)',
+        category: 'Cybersécurité DGSSI',
+        completed: true,
+        completedAt: '2026-11-07T15:30:00Z',
+      },
+      {
+        id: 'm-3',
+        dayMilestone: 'J15',
+        title: 'Conformité Collecte Données Personnelles & Souveraineté (CNDP 09-08)',
+        category: 'CNDP Loi 09-08',
+        completed: true,
+        completedAt: '2026-11-15T11:20:00Z',
+      },
+      {
+        id: 'm-4',
+        dayMilestone: 'J30',
+        title: 'Validation Finale des Réflexes Anti-Ingénierie Sociale',
+        category: 'Outils & Process',
+        completed: true,
+        completedAt: '2026-11-22T16:45:00Z',
+      },
+    ],
+    antiSocialEngineeringScore: 95,
+    trapScenariosPassed: ['trap-cndp-wetransfer', 'trap-dgssi-vpn', 'trap-whatsapp-cin'],
+    passportIssued: true,
+    passportCode: 'HAB-DGSSI-CNDP-2026-884',
+    passportIssuedAt: '2026-11-22T16:46:00Z',
+    createdAt: '2026-11-01T09:00:00Z',
+  },
+  {
+    id: 'onb-002',
+    organizationId: 'org-atlas-holding',
+    employeeName: 'Nadia El Amrani',
+    employeeEmail: 'n.elamrani@atlastech.ma',
+    roleTitle: 'Chargée de Conformité & Relations Clients',
+    department: 'Opérations FinTech Casablanca',
+    startDate: '2026-11-20',
+    checklist: [
+      {
+        id: 'm-1',
+        dayMilestone: 'J1',
+        title: 'Signature Charte Télétravail & Droit à la Déconnexion (Loi 65-99)',
+        category: 'Charte RAG',
+        completed: true,
+        completedAt: '2026-11-20T09:45:00Z',
+      },
+      {
+        id: 'm-2',
+        dayMilestone: 'J7',
+        title: 'Protocole Notification Incident Cyber maCERT / DGSSI (< 4h)',
+        category: 'Cybersécurité DGSSI',
+        completed: false,
+      },
+      {
+        id: 'm-3',
+        dayMilestone: 'J15',
+        title: 'Conformité Collecte Données Personnelles & Souveraineté (CNDP 09-08)',
+        category: 'CNDP Loi 09-08',
+        completed: false,
+      },
+      {
+        id: 'm-4',
+        dayMilestone: 'J30',
+        title: 'Validation Finale des Réflexes Anti-Ingénierie Sociale',
+        category: 'Outils & Process',
+        completed: false,
+      },
+    ],
+    trapScenariosPassed: [],
+    passportIssued: false,
+    createdAt: '2026-11-20T09:00:00Z',
+  },
+];
+
 // Global server-side persistence store across Next.js route invocations
 interface MultiTenantStore {
   organizations: OrganizationTenant[];
@@ -1553,6 +1867,9 @@ interface MultiTenantStore {
   sessions: Record<string, SimulationSession>;
   jobPostings: JobPostingRequirement[];
   candidateApplications: CandidateApplication[];
+  upskillingEnrollments: UpskillingEnrollment[];
+  businessGameCohorts: BusinessGameCohort[];
+  onboardingTracks: OnboardingTrack[];
 }
 
 declare global {
@@ -1572,6 +1889,9 @@ export function getStore(): MultiTenantStore {
       },
       jobPostings: [...INITIAL_JOB_POSTINGS],
       candidateApplications: [...INITIAL_CANDIDATE_APPLICATIONS],
+      upskillingEnrollments: [...INITIAL_UPSKILLING_ENROLLMENTS],
+      businessGameCohorts: [...INITIAL_BUSINESS_GAME_COHORTS],
+      onboardingTracks: [...INITIAL_ONBOARDING_TRACKS],
     };
   }
   if (!global._aegisMultiTenantStoreMoroccanV2.jobPostings) {
@@ -1579,6 +1899,15 @@ export function getStore(): MultiTenantStore {
   }
   if (!global._aegisMultiTenantStoreMoroccanV2.candidateApplications) {
     global._aegisMultiTenantStoreMoroccanV2.candidateApplications = [...INITIAL_CANDIDATE_APPLICATIONS];
+  }
+  if (!global._aegisMultiTenantStoreMoroccanV2.upskillingEnrollments) {
+    global._aegisMultiTenantStoreMoroccanV2.upskillingEnrollments = [...INITIAL_UPSKILLING_ENROLLMENTS];
+  }
+  if (!global._aegisMultiTenantStoreMoroccanV2.businessGameCohorts) {
+    global._aegisMultiTenantStoreMoroccanV2.businessGameCohorts = [...INITIAL_BUSINESS_GAME_COHORTS];
+  }
+  if (!global._aegisMultiTenantStoreMoroccanV2.onboardingTracks) {
+    global._aegisMultiTenantStoreMoroccanV2.onboardingTracks = [...INITIAL_ONBOARDING_TRACKS];
   }
   return global._aegisMultiTenantStoreMoroccanV2;
 }
