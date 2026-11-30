@@ -28,6 +28,7 @@ import LandingPageView from '@/components/LandingPageView';
 import PricingView from '@/components/PricingView';
 import AuthModal from '@/components/AuthModal';
 import MiraLogo from '@/components/MiraLogo';
+import RecruitmentPipelineView from '@/components/RecruitmentPipelineView';
 import { DEMO_ENTERPRISE_PERSONAS, DemoEnterprisePersona } from '@/lib/auth';
 import {
   Play,
@@ -54,6 +55,7 @@ type MainView =
   | 'catalog'
   | 'cockpit'
   | 'studio'
+  | 'recruitment_pipeline'
   | 'debrief'
   | 'pricing'
   | 'architecture';
@@ -383,8 +385,9 @@ export default function MiraStudioPlatformPage() {
         <nav className="hidden md:flex items-center gap-1.5 text-xs font-semibold">
           {[
             { id: 'landing', label: 'Accueil' },
-            { id: 'catalog', label: 'Catalogue des 4 Modules' },
-            { id: 'cockpit', label: 'Cockpit Simulation' },
+            { id: 'catalog', label: 'Catalogue 4 Modules' },
+            { id: 'recruitment_pipeline', label: 'Recrutement IA' },
+            { id: 'cockpit', label: 'Cockpit' },
             { id: 'studio', label: 'Studio RAG' },
             { id: 'debrief', label: 'Évaluations' },
             { id: 'pricing', label: 'Tarifs' },
@@ -1038,6 +1041,15 @@ export default function MiraStudioPlatformPage() {
             onSelectOrg={(org) => setActiveOrg(org)}
           />
         )}
+
+        {/* VIEW 7: 4-STAGE AI RECRUITMENT PIPELINE (BLIND CV, OSINT, TESTS, WEBRTC VIDEO) */}
+        {activeView === 'recruitment_pipeline' && (
+          <RecruitmentPipelineView
+            organizationId={activeOrg.id}
+            scenarios={scenarios}
+            onStartSimulation={handleStartSimulation}
+          />
+        )}
       </main>
 
       {/* Clean Corporate Footer — Stitch Design System */}
@@ -1064,6 +1076,12 @@ export default function MiraStudioPlatformPage() {
             className="hover:text-light-primary transition-colors cursor-pointer"
           >
             Catalogue (4 Modules)
+          </button>
+          <button
+            onClick={() => setActiveView('recruitment_pipeline')}
+            className="hover:text-light-primary transition-colors cursor-pointer font-semibold text-light-on-surface"
+          >
+            Recrutement IA (4 Étages)
           </button>
           <button
             onClick={() => setActiveView('studio')}

@@ -86,4 +86,49 @@ CREATE TABLE simulation_sessions (
 
 CREATE INDEX idx_sessions_org_status ON simulation_sessions(organization_id, status);
 CREATE INDEX idx_scenarios_module ON scenarios(organization_id, module_type);
+
+-- 6. Table des Offres & Référentiels de Poste (Étage 1 — Loi 65-99 & Must-Have JSON)
+CREATE TABLE job_postings (
+  id TEXT PRIMARY KEY,
+  organization_id TEXT NOT NULL,
+  title TEXT NOT NULL,
+  department TEXT NOT NULL,
+  location TEXT NOT NULL,
+  contract_type TEXT NOT NULL DEFAULT 'CDI (Loi 65-99)',
+  linked_scenario_id TEXT,
+  raw_description TEXT NOT NULL,
+  must_have_criteria JSONB NOT NULL DEFAULT '[]'::jsonb,
+  nice_to_have_criteria JSONB NOT NULL DEFAULT '[]'::jsonb,
+  compliance_guardrails JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 7. Table des Candidatures & Entonnoir 4 Étages (Anonymisation, OSINT, Tests, Vidéo)
+CREATE TABLE candidate_applications (
+  id TEXT PRIMARY KEY,
+  job_posting_id TEXT NOT NULL REFERENCES job_postings(id) ON DELETE CASCADE,
+  organization_id TEXT NOT NULL,
+  anonymized_code TEXT NOT NULL,
+  candidate_real_name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  linkedin_url TEXT,
+  cndp_consent_accepted BOOLEAN NOT NULL DEFAULT FALSE,
+  cndp_consent_timestamp TIMESTAMPTZ,
+  raw_cv_text TEXT NOT NULL,
+  anonymized_cv_text TEXT NOT NULL,
+  masked_fields JSONB NOT NULL DEFAULT '[]'::jsonb,
+  stage TEXT NOT NULL DEFAULT 'cv_screened',
+  cv_match_result JSONB NOT NULL DEFAULT '{}'::jsonb,
+  osint_verification JSONB NOT NULL DEFAULT '{}'::jsonb,
+  psychometric_result JSONB,
+  simulation_session_id TEXT,
+  simulation_score INTEGER,
+  video_interview_result JSONB,
+  final_interview_slot TEXT,
+  polite_rejection_draft TEXT,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX idx_candidates_org_job_stage ON candidate_applications(organization_id, job_posting_id, stage);
 `;

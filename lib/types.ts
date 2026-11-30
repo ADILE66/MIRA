@@ -192,3 +192,114 @@ export interface SimulationSession {
   startedAt: string;
   completedAt?: string;
 }
+
+// ============================================================================
+// 4-STAGE AI RECRUITMENT & ASSESSMENT FUNNEL TYPES (LOI 65-99 & CNDP 09-08)
+// ============================================================================
+
+export interface JobCriterion {
+  id: string;
+  label: string;
+  category: 'experience' | 'skill' | 'education' | 'language' | 'certification' | 'legal';
+  isMustHave: boolean;
+  weight: number; // 1 to 10
+  mandatoryRule?: string;
+}
+
+export interface JobPostingRequirement {
+  id: string;
+  organizationId: string;
+  title: string;
+  department: string;
+  location: string;
+  contractType: 'CDI (Loi 65-99)' | 'CDD' | 'ANAPEC / Stage';
+  linkedScenarioId?: string;
+  rawDescription: string;
+  mustHaveCriteria: JobCriterion[];
+  niceToHaveCriteria: JobCriterion[];
+  complianceGuardrails: {
+    law6599Checked: boolean;
+    cndp0908ConsentRequired: boolean;
+    blockedDiscriminatoryTerms: string[];
+    trialPeriodMonths: number;
+    noticePeriodDays: number;
+  };
+  createdAt: string;
+}
+
+export interface CriterionMatchScore {
+  criterionId: string;
+  criterionLabel: string;
+  isMustHave: boolean;
+  met: boolean;
+  score: number; // 0-100
+  cvCitation: string;
+  justification: string;
+}
+
+export type CandidateFunnelStage =
+  | 'cv_screened'
+  | 'rejected_cv'
+  | 'tests_passed'
+  | 'rejected_tests'
+  | 'video_completed'
+  | 'finalist'
+  | 'scheduled';
+
+export interface CandidateApplication {
+  id: string;
+  jobPostingId: string;
+  organizationId: string;
+  anonymizedCode: string; // e.g. CAND-2026-014
+  candidateRealName: string;
+  email: string;
+  phone: string;
+  linkedinUrl?: string;
+  cndpConsentAccepted: boolean;
+  cndpConsentTimestamp: string;
+  rawCvText: string;
+  anonymizedCvText: string;
+  maskedFields: string[];
+  stage: CandidateFunnelStage;
+  cvMatchResult: {
+    overallScore: number; // 0-100
+    passedMustHaves: boolean;
+    criterionScores: CriterionMatchScore[];
+    cvGreyZones: string[]; // Zones d'ombre pour questions dynamiques vidéo
+    rejectionAuditReason?: string;
+  };
+  osintVerification: {
+    status: 'VERIFIED_CONSISTENT' | 'MINOR_DISCREPANCY' | 'NOT_PROVIDED' | 'CNDP_PENDING';
+    checkedSources: string[];
+    findings: string[];
+    discrepancyFlags: string[];
+  };
+  psychometricResult?: {
+    logicScore: number;
+    languageScore: number;
+    domainMathScore: number;
+    totalDeterministicScore: number;
+    timeSpentSeconds: number;
+    tabSwitchViolations: number;
+    completedAt: string;
+  };
+  simulationSessionId?: string;
+  simulationScore?: number;
+  videoInterviewResult?: {
+    durationSeconds: number;
+    faceFramingIntegrityPct: number;
+    tabSwitchCount: number;
+    dynamicQuestionsAsked: string[];
+    transcript: string;
+    linguisticFluencyScore: number;
+    jobRelevanceScore: number;
+    aiDecisionAidSummary: string;
+    timestampedHighlights: { timestamp: string; topic: string; quote: string }[];
+    humanRecruiterScore?: number;
+    humanRecruiterNotes?: string;
+    completedAt: string;
+  };
+  finalInterviewSlot?: string;
+  politeRejectionDraft?: string;
+  createdAt: string;
+}

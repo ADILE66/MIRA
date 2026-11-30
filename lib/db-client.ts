@@ -7,6 +7,8 @@ import {
   SimulationSession,
   EvaluationReport,
   ModuleType,
+  JobPostingRequirement,
+  CandidateApplication,
 } from './types';
 import {
   getStore,
@@ -14,6 +16,8 @@ import {
   INITIAL_USERS,
   INITIAL_KNOWLEDGE_DOCUMENTS,
   INITIAL_SCENARIOS,
+  INITIAL_JOB_POSTINGS,
+  INITIAL_CANDIDATE_APPLICATIONS,
   SAMPLE_EVALUATION_SESSION,
   SAMPLE_RECRUITMENT_SESSION,
 } from './seed-data';
@@ -165,6 +169,51 @@ export class DatabaseRepository {
         );
       `;
 
+      await sql`
+        CREATE TABLE IF NOT EXISTS job_postings (
+          id TEXT PRIMARY KEY,
+          organization_id TEXT NOT NULL,
+          title TEXT NOT NULL,
+          department TEXT,
+          location TEXT,
+          contract_type TEXT,
+          linked_scenario_id TEXT,
+          raw_description TEXT,
+          must_have_criteria JSONB,
+          nice_to_have_criteria JSONB,
+          compliance_guardrails JSONB,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        );
+      `;
+
+      await sql`
+        CREATE TABLE IF NOT EXISTS candidate_applications (
+          id TEXT PRIMARY KEY,
+          job_posting_id TEXT NOT NULL,
+          organization_id TEXT NOT NULL,
+          anonymized_code TEXT NOT NULL,
+          candidate_real_name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          phone TEXT,
+          linkedin_url TEXT,
+          cndp_consent_accepted BOOLEAN DEFAULT FALSE,
+          cndp_consent_timestamp TEXT,
+          raw_cv_text TEXT,
+          anonymized_cv_text TEXT,
+          masked_fields JSONB,
+          stage TEXT NOT NULL,
+          cv_match_result JSONB,
+          osint_verification JSONB,
+          psychometric_result JSONB,
+          simulation_session_id TEXT,
+          simulation_score INT,
+          video_interview_result JSONB,
+          final_interview_slot TEXT,
+          polite_rejection_draft TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
+        );
+      `;
+
       // 2. Check if organizations need seeding
       const existingOrgs = await sql`SELECT COUNT(*)::int as count FROM organizations;`;
       if (existingOrgs[0]?.count === 0) {
@@ -208,6 +257,54 @@ export class DatabaseRepository {
               ${s.moduleType}, ${s.difficulty}, ${s.durationMinutes}, ${JSON.stringify(s.objectives)},
               ${s.contextBrief}, ${s.openingPersonaMessage}, ${JSON.stringify(s.initialState)},
               ${JSON.stringify(s.evaluationRubric)}, ${s.isFlagship || false}
+            )
+            ON CONFLICT (id) DO NOTHING;
+          `;
+        }
+      }
+
+      // 3. Check if job_postings need seeding (runs independently for existing DBs)
+      const existingJobs = await sql`SELECT COUNT(*)::int as count FROM job_postings;`;
+      if (existingJobs[0]?.count === 0) {
+        for (const job of INITIAL_JOB_POSTINGS) {
+          await sql`
+            INSERT INTO job_postings (
+              id, organization_id, title, department, location, contract_type, linked_scenario_id,
+              raw_description, must_have_criteria, nice_to_have_criteria, compliance_guardrails
+            )
+            VALUES (
+              ${job.id}, ${job.organizationId}, ${job.title}, ${job.department}, ${job.location},
+              ${job.contractType}, ${job.linkedScenarioId || null}, ${job.rawDescription},
+              ${JSON.stringify(job.mustHaveCriteria)}, ${JSON.stringify(job.niceToHaveCriteria)},
+              ${JSON.stringify(job.complianceGuardrails)}
+            )
+            ON CONFLICT (id) DO NOTHING;
+          `;
+        }
+      }
+
+      // 4. Check if candidate_applications need seeding
+      const existingCandidates = await sql`SELECT COUNT(*)::int as count FROM candidate_applications;`;
+      if (existingCandidates[0]?.count === 0) {
+        for (const cand of INITIAL_CANDIDATE_APPLICATIONS) {
+          await sql`
+            INSERT INTO candidate_applications (
+              id, job_posting_id, organization_id, anonymized_code, candidate_real_name,
+              email, phone, linkedin_url, cndp_consent_accepted, cndp_consent_timestamp,
+              raw_cv_text, anonymized_cv_text, masked_fields, stage, cv_match_result,
+              osint_verification, psychometric_result, simulation_session_id, simulation_score,
+              video_interview_result, final_interview_slot, polite_rejection_draft
+            )
+            VALUES (
+              ${cand.id}, ${cand.jobPostingId}, ${cand.organizationId}, ${cand.anonymizedCode},
+              ${cand.candidateRealName}, ${cand.email}, ${cand.phone}, ${cand.linkedinUrl || null},
+              ${cand.cndpConsentAccepted}, ${cand.cndpConsentTimestamp}, ${cand.rawCvText},
+              ${cand.anonymizedCvText}, ${JSON.stringify(cand.maskedFields)}, ${cand.stage},
+              ${JSON.stringify(cand.cvMatchResult)}, ${JSON.stringify(cand.osintVerification)},
+              ${cand.psychometricResult ? JSON.stringify(cand.psychometricResult) : null},
+              ${cand.simulationSessionId || null}, ${cand.simulationScore ?? null},
+              ${cand.videoInterviewResult ? JSON.stringify(cand.videoInterviewResult) : null},
+              ${cand.finalInterviewSlot || null}, ${cand.politeRejectionDraft || null}
             )
             ON CONFLICT (id) DO NOTHING;
           `;
@@ -745,6 +842,260 @@ export class DatabaseRepository {
     session.status = 'completed';
     session.completedAt = new Date().toISOString();
     return await this.saveSimulationSession(session);
+  }
+
+  // --- 4-STAGE RECRUITMENT PIPELINE (JOB POSTINGS & CANDIDATES) ---
+  public async getJobPostings(organizationId: string): Promise<JobPostingRequirement[]> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, organization_id as "organizationId", title, department, location,
+                 contract_type as "contractType", linked_scenario_id as "linkedScenarioId",
+                 raw_description as "rawDescription", must_have_criteria as "mustHaveCriteria",
+                 nice_to_have_criteria as "niceToHaveCriteria", compliance_guardrails as "complianceGuardrails",
+                 created_at as "createdAt"
+          FROM job_postings
+          WHERE organization_id = ${organizationId}
+          ORDER BY created_at DESC;
+        `;
+        if (rows.length > 0) return rows as unknown as JobPostingRequirement[];
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getJobPostings:', err);
+      }
+    }
+
+    const store = getStore();
+    return store.jobPostings.filter((j) => j.organizationId === organizationId);
+  }
+
+  public async getJobPostingById(id: string, organizationId?: string): Promise<JobPostingRequirement | null> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, organization_id as "organizationId", title, department, location,
+                 contract_type as "contractType", linked_scenario_id as "linkedScenarioId",
+                 raw_description as "rawDescription", must_have_criteria as "mustHaveCriteria",
+                 nice_to_have_criteria as "niceToHaveCriteria", compliance_guardrails as "complianceGuardrails",
+                 created_at as "createdAt"
+          FROM job_postings
+          WHERE id = ${id}
+          LIMIT 1;
+        `;
+        if (rows.length > 0) {
+          const job = rows[0] as unknown as JobPostingRequirement;
+          if (organizationId && job.organizationId !== organizationId) return null;
+          return job;
+        }
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getJobPostingById:', err);
+      }
+    }
+
+    const store = getStore();
+    const job = store.jobPostings.find((j) => j.id === id && (!organizationId || j.organizationId === organizationId));
+    return job ? { ...job } : null;
+  }
+
+  public async createJobPosting(job: JobPostingRequirement): Promise<JobPostingRequirement> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          INSERT INTO job_postings (
+            id, organization_id, title, department, location, contract_type, linked_scenario_id,
+            raw_description, must_have_criteria, nice_to_have_criteria, compliance_guardrails
+          )
+          VALUES (
+            ${job.id}, ${job.organizationId}, ${job.title}, ${job.department}, ${job.location},
+            ${job.contractType}, ${job.linkedScenarioId || null}, ${job.rawDescription},
+            ${JSON.stringify(job.mustHaveCriteria)}, ${JSON.stringify(job.niceToHaveCriteria)},
+            ${JSON.stringify(job.complianceGuardrails)}
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            title = EXCLUDED.title,
+            must_have_criteria = EXCLUDED.must_have_criteria,
+            nice_to_have_criteria = EXCLUDED.nice_to_have_criteria;
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour createJobPosting:', err);
+      }
+    }
+
+    const store = getStore();
+    store.jobPostings.unshift(job);
+    return job;
+  }
+
+  public async getCandidateApplications(organizationId: string, jobPostingId?: string): Promise<CandidateApplication[]> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = jobPostingId
+          ? await sql`
+              SELECT id, job_posting_id as "jobPostingId", organization_id as "organizationId",
+                     anonymized_code as "anonymizedCode", candidate_real_name as "candidateRealName",
+                     email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
+                     cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
+                     anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                     stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
+                     psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
+                     simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
+                     final_interview_slot as "finalInterviewSlot", polite_rejection_draft as "politeRejectionDraft",
+                     created_at as "createdAt"
+              FROM candidate_applications
+              WHERE organization_id = ${organizationId} AND job_posting_id = ${jobPostingId}
+              ORDER BY created_at DESC;
+            `
+          : await sql`
+              SELECT id, job_posting_id as "jobPostingId", organization_id as "organizationId",
+                     anonymized_code as "anonymizedCode", candidate_real_name as "candidateRealName",
+                     email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
+                     cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
+                     anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                     stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
+                     psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
+                     simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
+                     final_interview_slot as "finalInterviewSlot", polite_rejection_draft as "politeRejectionDraft",
+                     created_at as "createdAt"
+              FROM candidate_applications
+              WHERE organization_id = ${organizationId}
+              ORDER BY created_at DESC;
+            `;
+        if (rows.length > 0) return rows as unknown as CandidateApplication[];
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getCandidateApplications:', err);
+      }
+    }
+
+    const store = getStore();
+    return store.candidateApplications.filter(
+      (c) => c.organizationId === organizationId && (!jobPostingId || c.jobPostingId === jobPostingId)
+    );
+  }
+
+  public async getCandidateApplicationById(id: string, organizationId?: string): Promise<CandidateApplication | null> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, job_posting_id as "jobPostingId", organization_id as "organizationId",
+                 anonymized_code as "anonymizedCode", candidate_real_name as "candidateRealName",
+                 email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
+                 cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
+                 anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                 stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
+                 psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
+                 simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
+                 final_interview_slot as "finalInterviewSlot", polite_rejection_draft as "politeRejectionDraft",
+                 created_at as "createdAt"
+          FROM candidate_applications
+          WHERE id = ${id}
+          LIMIT 1;
+        `;
+        if (rows.length > 0) {
+          const cand = rows[0] as unknown as CandidateApplication;
+          if (organizationId && cand.organizationId !== organizationId) return null;
+          return cand;
+        }
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getCandidateApplicationById:', err);
+      }
+    }
+
+    const store = getStore();
+    const cand = store.candidateApplications.find(
+      (c) => c.id === id && (!organizationId || c.organizationId === organizationId)
+    );
+    return cand ? { ...cand } : null;
+  }
+
+  public async createCandidateApplication(cand: CandidateApplication): Promise<CandidateApplication> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          INSERT INTO candidate_applications (
+            id, job_posting_id, organization_id, anonymized_code, candidate_real_name,
+            email, phone, linkedin_url, cndp_consent_accepted, cndp_consent_timestamp,
+            raw_cv_text, anonymized_cv_text, masked_fields, stage, cv_match_result,
+            osint_verification, psychometric_result, simulation_session_id, simulation_score,
+            video_interview_result, final_interview_slot, polite_rejection_draft
+          )
+          VALUES (
+            ${cand.id}, ${cand.jobPostingId}, ${cand.organizationId}, ${cand.anonymizedCode},
+            ${cand.candidateRealName}, ${cand.email}, ${cand.phone}, ${cand.linkedinUrl || null},
+            ${cand.cndpConsentAccepted}, ${cand.cndpConsentTimestamp}, ${cand.rawCvText},
+            ${cand.anonymizedCvText}, ${JSON.stringify(cand.maskedFields)}, ${cand.stage},
+            ${JSON.stringify(cand.cvMatchResult)}, ${JSON.stringify(cand.osintVerification)},
+            ${cand.psychometricResult ? JSON.stringify(cand.psychometricResult) : null},
+            ${cand.simulationSessionId || null}, ${cand.simulationScore ?? null},
+            ${cand.videoInterviewResult ? JSON.stringify(cand.videoInterviewResult) : null},
+            ${cand.finalInterviewSlot || null}, ${cand.politeRejectionDraft || null}
+          )
+          ON CONFLICT (id) DO UPDATE SET
+            stage = EXCLUDED.stage,
+            cv_match_result = EXCLUDED.cv_match_result,
+            psychometric_result = EXCLUDED.psychometric_result,
+            video_interview_result = EXCLUDED.video_interview_result,
+            final_interview_slot = EXCLUDED.final_interview_slot;
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour createCandidateApplication:', err);
+      }
+    }
+
+    const store = getStore();
+    store.candidateApplications.unshift(cand);
+    return cand;
+  }
+
+  public async updateCandidateApplication(
+    id: string,
+    updates: Partial<CandidateApplication>,
+    organizationId?: string
+  ): Promise<CandidateApplication | null> {
+    const existing = await this.getCandidateApplicationById(id, organizationId);
+    if (!existing) return null;
+
+    const merged: CandidateApplication = { ...existing, ...updates };
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          UPDATE candidate_applications
+          SET stage = ${merged.stage},
+              cv_match_result = ${JSON.stringify(merged.cvMatchResult)},
+              osint_verification = ${JSON.stringify(merged.osintVerification)},
+              psychometric_result = ${merged.psychometricResult ? JSON.stringify(merged.psychometricResult) : null},
+              simulation_session_id = ${merged.simulationSessionId || null},
+              simulation_score = ${merged.simulationScore ?? null},
+              video_interview_result = ${merged.videoInterviewResult ? JSON.stringify(merged.videoInterviewResult) : null},
+              final_interview_slot = ${merged.finalInterviewSlot || null},
+              polite_rejection_draft = ${merged.politeRejectionDraft || null}
+          WHERE id = ${id};
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour updateCandidateApplication:', err);
+      }
+    }
+
+    const store = getStore();
+    const idx = store.candidateApplications.findIndex((c) => c.id === id);
+    if (idx !== -1) {
+      store.candidateApplications[idx] = merged;
+    } else {
+      store.candidateApplications.unshift(merged);
+    }
+    return merged;
   }
 }
 
