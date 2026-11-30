@@ -707,6 +707,7 @@ export default function MiraStudioPlatformPage() {
             onNavigateToStudio={() => setActiveView('studio')}
             onNavigateToArchitecture={() => setActiveView('architecture')}
             onNavigateToPricing={() => setActiveView('pricing')}
+            onNavigateToSuite={(suite) => setActiveView(suite)}
             onOpenAuth={(mode) => {
               setAuthModalMode(mode || 'login');
               setIsAuthModalOpen(true);

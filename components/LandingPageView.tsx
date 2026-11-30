@@ -38,6 +38,9 @@ interface LandingPageViewProps {
   onNavigateToStudio: () => void;
   onNavigateToArchitecture: () => void;
   onNavigateToPricing?: () => void;
+  onNavigateToSuite?: (
+    suite: 'upskilling_suite' | 'business_game_suite' | 'recruitment_pipeline' | 'onboarding_suite'
+  ) => void;
   onOpenAuth?: (mode?: 'login' | 'register') => void;
   scenarios: ScenarioDefinition[];
   activeOrg: OrganizationTenant;
@@ -49,6 +52,7 @@ export default function LandingPageView({
   onNavigateToStudio,
   onNavigateToArchitecture,
   onNavigateToPricing,
+  onNavigateToSuite,
   onOpenAuth,
   scenarios,
   activeOrg,
@@ -237,30 +241,30 @@ export default function LandingPageView({
             <div className="p-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-xs space-y-1 hover:border-light-primary/50 transition-colors">
               <div className="text-sm font-bold text-light-on-surface font-headline flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-success" />
-                <span>4 Cas d'Usage</span>
+                <span>4 Suites Bout-en-Bout</span>
               </div>
               <p className="text-xs text-light-on-surface-variant leading-snug">
-                Formation, Business Game, Recrutement, Onboarding.
+                Upskilling CSF, Business Game P&L, Recrutement IA 4 Étages, Onboarding Cyber.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-xs space-y-1 hover:border-light-primary/50 transition-colors">
               <div className="text-sm font-bold text-light-on-surface font-headline flex items-center gap-2">
-                <Clock className="w-4 h-4 text-warning" />
-                <span>30 Secondes</span>
+                <Award className="w-4 h-4 text-warning" />
+                <span>Éligible OFPPT / GIAC</span>
               </div>
               <p className="text-xs text-light-on-surface-variant leading-snug">
-                Pour convertir un PDF interne en simulation jouable.
+                Attestations T0/T1 &amp; émargement certifié générés automatiquement.
               </p>
             </div>
 
             <div className="p-4 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant shadow-xs space-y-1 hover:border-light-primary/50 transition-colors">
               <div className="text-sm font-bold text-light-on-surface font-headline flex items-center gap-2">
                 <Lock className="w-4 h-4 text-light-secondary" />
-                <span>Conforme & Sécurisé</span>
+                <span>Loi 65-99, CNDP &amp; Neon RLS</span>
               </div>
               <p className="text-xs text-light-on-surface-variant leading-snug">
-                RLS PostgreSQL, souveraineté Cloud, anti-prompt injection.
+                PostgreSQL Neon isolé, anonymisation CV, garde-fous AI Act &amp; anti-triche.
               </p>
             </div>
           </div>
@@ -551,37 +555,44 @@ export default function LandingPageView({
               <>
                 <div className="lg:col-span-7 space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-light-secondary-container text-light-primary text-xs font-mono font-bold">
-                    USAGE 01 · TRAINING COMMERCIAL, MANAGEMENT & NÉGOCIATION
+                    SUITE 01 · DIAGNOSTIC T0/T1, SIMULATION &amp; DOSSIER CSF (OFPPT / GIAC)
                   </div>
                   <h3 className="text-2xl sm:text-3xl font-bold text-light-on-surface font-headline">
-                    Formation & Upskilling : Jeux de rôle immersifs face à des personas IA adaptatifs
+                    Formation &amp; Upskilling : Parcours adaptatif Avant/Après éligible CSF
                   </h3>
                   <p className="text-sm text-light-on-surface-variant leading-relaxed">
-                    Entraînez vos commerciaux, acheteurs et managers face à des clients exigeants, des collaborateurs en
-                    difficulté ou des comités d'audit. Le persona réagit émotionnellement en temps réel selon la qualité de l'argumentaire,
-                    sans jamais s'éloigner des règles tarifaires, des SLAs et des lois applicables à votre entreprise.
+                    Mesurez le niveau initial (T0) sur vos playbooks et la Loi 69-21, prescrivez automatiquement des simulations correctives face à des personas IA adaptatifs et éditez le dossier complet d&apos;émargement OFPPT/GIAC.
                   </p>
                   <ul className="space-y-2.5 text-xs text-light-on-surface-variant">
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Personas psychologiques avec humeur dynamique (HOSTILE à CONVAINCU) et agenda caché.</span>
+                      <span>Diagnostic initial T0 déterministe + prescription automatique des scénarios de remédiation.</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Audit RAG à chaque réplique : bonus si la clause est appliquée, pénalité si la règle est violée.</span>
+                      <span>Sparring IA avec humeur dynamique (HOSTILE à CONVAINCU) et audit RAG à chaque réplique.</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Rapport de debriefing complet avec radar 5 axes et alternatives formulées.</span>
+                      <span>Générateur d&apos;attestation &amp; feuille d&apos;émargement certifiée pour remboursement CSF (40 % à 80 %).</span>
                     </li>
                   </ul>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    {onNavigateToSuite && (
+                      <button
+                        onClick={() => onNavigateToSuite('upskilling_suite')}
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      >
+                        <Award className="w-4 h-4" />
+                        <span>Ouvrir la Suite Upskilling &amp; CSF</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => onStartSimulation(scenarioUpskilling)}
-                      className="px-6 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      className="px-5 py-3.5 text-xs font-bold text-light-on-surface bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
                     >
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>Lancer la simulation Formation (Crise Logistique Tanger Med)</span>
+                      <Play className="w-3.5 h-3.5 text-light-primary" />
+                      <span>Lancer Simulation Directe</span>
                     </button>
                   </div>
                 </div>
@@ -589,15 +600,14 @@ export default function LandingPageView({
                 <div className="lg:col-span-5 p-6 bg-light-surface-container-low border border-light-outline-variant rounded-xl space-y-3.5">
                   <div className="text-xs font-mono font-bold text-light-primary uppercase tracking-wider">Cas Concret Déployé</div>
                   <div className="text-base font-bold text-light-on-surface font-headline">
-                    Crise Logistique Grands Comptes & Loi 69-21
+                    Crise Logistique Grands Comptes &amp; Loi 69-21
                   </div>
                   <div className="text-xs text-light-on-surface-variant leading-relaxed">
-                    Négociation sous haute tension suite à un blocage technique. Le DSI réclame 30% d'avoir et un paiement différé à 120 jours (illégal en droit marocain).
+                    Diagnostic T0 → Simulation négociation Tanger Med → Bilan T1 (+37 pts) → Export dossier CSF-OFPPT horodaté.
                   </div>
                   <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-mono">
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Durée : 20 min</span>
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">6 Tours Max</span>
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-semibold rounded-md">Éligible Financement</span>
+                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Suivi T0 → T1</span>
+                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-semibold rounded-md">Éligible OFPPT / GIAC</span>
                   </div>
                 </div>
               </>
@@ -607,37 +617,44 @@ export default function LandingPageView({
               <>
                 <div className="lg:col-span-7 space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-light-secondary-container text-light-primary text-xs font-mono font-bold">
-                    USAGE 02 · GOUVERNANCE, FINANCE & COMITÉ EXÉCUTIF
+                    SUITE 02 · ARÈNE MULTI-ÉQUIPES, P&amp;L &amp; CONSOLE PROFESSEUR
                   </div>
                   <h3 className="text-2xl sm:text-3xl font-bold text-light-on-surface font-headline">
-                    Simulation Stratégique : Pilotage d'une Business Unit sur 4 trimestres virtuels
+                    Business Game : Salle de marché multi-équipes &amp; P&amp;L trimestriel
                   </h3>
                   <p className="text-sm text-light-on-surface-variant leading-relaxed">
-                    Mettez vos hauts potentiels et dirigeants dans le fauteuil de Directeur Général. Chaque trimestre
-                    impose d'arbitrer les investissements R&D, l'effort commercial, le BFR et la masse salariale. L'IA
-                    génère des chocs macroéconomiques réalistes à chaque passage de trimestre (inflation, riposte concurrentielle, retards clients).
+                    Faites s&apos;affronter 4 à 12 équipes d&apos;étudiants ou de dirigeants sur 4 trimestres virtuels avec classement live, calcul mathématique complet du P&amp;L (CA, Marge, EBITDA, BFR, Cash) et console professeur pour injecter des chocs macroéconomiques.
                   </p>
                   <ul className="space-y-2.5 text-xs text-light-on-surface-variant">
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Suivi rigoureux de la trésorerie nette et du seuil de runway critique.</span>
+                      <span>Leaderboard concurrentiel en direct classant les équipes sur EBITDA, trésorerie et part de marché.</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Aléas de marché imprévisibles : contre-attaque concurrentielle, défaillance fournisseur.</span>
+                      <span>Console Animateur / Professeur : mise en pause et injection de chocs (Taux BAM, Tanger Med, Export).</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Évaluation devant le Conseil d'Administration en fin d'exercice fiscal.</span>
+                      <span>Également jouable en mode Solo Cockpit face au Conseil d&apos;Administration IA.</span>
                     </li>
                   </ul>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    {onNavigateToSuite && (
+                      <button
+                        onClick={() => onNavigateToSuite('business_game_suite')}
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      >
+                        <BarChart3 className="w-4 h-4" />
+                        <span>Ouvrir la Salle de Marché Multi-Équipes</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => onStartSimulation(scenarioBusiness)}
-                      className="px-6 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      className="px-5 py-3.5 text-xs font-bold text-light-on-surface bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
                     >
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>Lancer le Business Game (Q1 à Q4)</span>
+                      <Play className="w-3.5 h-3.5 text-light-primary" />
+                      <span>Mode Solo Cockpit (Q1–Q4)</span>
                     </button>
                   </div>
                 </div>
@@ -645,15 +662,14 @@ export default function LandingPageView({
                 <div className="lg:col-span-5 p-6 bg-light-surface-container-low border border-light-outline-variant rounded-xl space-y-3.5">
                   <div className="text-xs font-mono font-bold text-light-primary uppercase tracking-wider">Cas Concret Déployé</div>
                   <div className="text-base font-bold text-light-on-surface font-headline">
-                    Business Game BU Cloud & Expansion Régionale
+                    Cohorte Executive MBA — Cloud Souverain &amp; FinTech
                   </div>
                   <div className="text-xs text-light-on-surface-variant leading-relaxed">
-                    Arbitrez vos budgets d'acquisition, de R&D et maintenez la trésorerie au-dessus du plancher de 4 500 kMAD face à la concurrence.
+                    Arbitrage budgets Marketing/R&amp;D/Prix avec calcul P&amp;L déterministe sous contrainte BFR Loi 69-21 et chocs macro-économiques.
                   </div>
                   <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-mono">
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Durée : 30 min</span>
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">4 Trimestres Virtuels</span>
-                    <span className="px-2.5 py-1 bg-amber-100 text-amber-800 font-semibold rounded-md">Niveau : Dirigeants</span>
+                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Multi-Équipes Live</span>
+                    <span className="px-2.5 py-1 bg-amber-100 text-amber-800 font-semibold rounded-md">P&amp;L &amp; Console Prof</span>
                   </div>
                 </div>
               </>
@@ -663,53 +679,59 @@ export default function LandingPageView({
               <>
                 <div className="lg:col-span-7 space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-warning-container text-on-warning-container text-xs font-mono font-bold">
-                    USAGE 03 · ASSESSMENT RH & TALENT ACQUISITION
+                    SUITE 03 · PIPELINE RECRUTEMENT IA À 4 ÉTAGES (LOI 65-99 &amp; CNDP)
                   </div>
                   <h3 className="text-2xl sm:text-3xl font-bold text-light-on-surface font-headline">
-                    Recrutement : Mises en situation chronométrées sans triche possible
+                    Recrutement IA : Du Tri Aveugle CV à l&apos;Entretien Vidéo WebRTC
                   </h3>
                   <p className="text-sm text-light-on-surface-variant leading-relaxed">
-                    Fini les CVs gonflés et les réponses standardisées rédigées par ChatGPT. Placez les candidats dans
-                    un cockpit sous contrainte de temps (20 min) face à un interlocuteur complexe. Le moteur analyse la
-                    posture, la réactivité, le sang-froid et le respect des normes sans aucun biais humain.
+                    Chaîne tout-en-un conforme au droit marocain : filtrage fiche de poste Loi 65-99, anonymisation des CV avec motifs de rejet auditables, contrôle OSINT sous consentement CNDP, tests déterministes, mini-simulation MiraStudio et vidéo cadrée WebRTC.
                   </p>
                   <ul className="space-y-2.5 text-xs text-light-on-surface-variant">
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Protection anti-triche : filtres d'injection de prompt et chronomètre strict.</span>
+                      <span>Anonymisation aveugle (nom, âge, ville masqués) + explication exacte par citation du CV.</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Benchmark automatisé des candidats sur une grille de compétences harmonisée.</span>
+                      <span>Tests chronométrés 100 % mathématiques + mini-simulation tactique sous anti-triche.</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Génération instantanée du rapport d'entretien pour le Talent Acquisition Lead.</span>
+                      <span>Vidéo WebRTC cadrée + synthèse linguistique (garde-fou AI Act : note finale au recruteur humain).</span>
                     </li>
                   </ul>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    {onNavigateToSuite && (
+                      <button
+                        onClick={() => onNavigateToSuite('recruitment_pipeline')}
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      >
+                        <Users className="w-4 h-4" />
+                        <span>Ouvrir le Pipeline Recrutement 4 Étages</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => onStartSimulation(scenarioRecruitment)}
-                      className="px-6 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      className="px-5 py-3.5 text-xs font-bold text-light-on-surface bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
                     >
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>Tester l'Assessment Candidat (Tech Lead)</span>
+                      <Play className="w-3.5 h-3.5 text-light-primary" />
+                      <span>Mini-Simulation Tech Lead</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="lg:col-span-5 p-6 bg-light-surface-container-low border border-light-outline-variant rounded-xl space-y-3.5">
-                  <div className="text-xs font-mono font-bold text-light-primary uppercase tracking-wider">Cas Concret Déployé</div>
+                  <div className="text-xs font-mono font-bold text-light-primary uppercase tracking-wider">Entonnoir Automatisé</div>
                   <div className="text-base font-bold text-light-on-surface font-headline">
-                    Évaluation Management Tech & Fuite des Talents
+                    100 CV → 20 Blind Match → 10 Tests &amp; Sim → Top 5 Vidéo
                   </div>
                   <div className="text-xs text-light-on-surface-variant leading-relaxed">
-                    Un profil clé menace de partir chez un concurrent. Le candidat doit désamorcer la tension, analyser la charge et appliquer la charte RH.
+                    Inclut consentement CNDP 09-08, auditabilité des rejets avec courriers automatisés et planification de rendez-vous final pour les finalistes.
                   </div>
                   <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-mono">
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Durée : 20 min</span>
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Anti-Jailbreak Actif</span>
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-semibold rounded-md">Rapport Automatique</span>
+                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">WebRTC + Anti-Triche</span>
+                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-semibold rounded-md">Loi 65-99 &amp; CNDP</span>
                   </div>
                 </div>
               </>
@@ -719,53 +741,59 @@ export default function LandingPageView({
               <>
                 <div className="lg:col-span-7 space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-md bg-success-container text-on-success-container text-xs font-mono font-bold">
-                    USAGE 04 · ONBOARDING & CONDUITE DU CHANGEMENT
+                    SUITE 04 · PARCOURS J1–J30, PIÈGES CYBER &amp; PASSEPORT HABILITATION
                   </div>
                   <h3 className="text-2xl sm:text-3xl font-bold text-light-on-surface font-headline">
-                    Onboarding : Parcours gamifiés fondés sur les procédures internes
+                    Onboarding : Intégration J1–J30 &amp; Réflexes Sécurité DGSSI / CNDP
                   </h3>
                   <p className="text-sm text-light-on-surface-variant leading-relaxed">
-                    Les nouveaux collaborateurs retiennent moins de 10% d'un PDF de 80 pages lu passivement. Avec
-                    MiraStudio, ils apprennent vos procédures en les pratiquant dans des scénarios réalistes : déclaration
-                    d'incident sécurité (Loi 05-20 / maCERT), conformité des données (CNDP 09-08) ou politique d'éthique.
+                    Transformez vos chartes internes en feuille de route interactive de J1 à J30, testez vos nouvelles recrues sur de vrais pièges d&apos;ingénierie sociale (faux transfert WeTransfer, vol MFA, partage CIN WhatsApp) et délivrez un Passeport d&apos;Habilitation certifié.
                   </p>
                   <ul className="space-y-2.5 text-xs text-light-on-surface-variant">
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Assimilation active : chaque décision renvoie immédiatement à la clause exacte du document.</span>
+                      <span>Checklist interactive J1, J7, J15 et J30 avec traçabilité RH en base PostgreSQL Neon.</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Suivi automatique du taux de complétion et de maîtrise pour la Direction RH.</span>
+                      <span>Simulateur anti-ingénierie sociale avec feedback juridique immédiat (DGSSI / CNDP 09-08).</span>
                     </li>
                     <li className="flex items-center gap-2.5">
                       <Check className="w-4 h-4 text-success shrink-0" />
-                      <span>Mise à jour instantanée dès qu'une nouvelle version de document est importée dans le Studio.</span>
+                      <span>Émission automatique du Passeport d&apos;Habilitation téléchargeable pour les audits de sécurité.</span>
                     </li>
                   </ul>
-                  <div className="pt-2">
+                  <div className="pt-2 flex flex-wrap gap-3">
+                    {onNavigateToSuite && (
+                      <button
+                        onClick={() => onNavigateToSuite('onboarding_suite')}
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      >
+                        <Shield className="w-4 h-4" />
+                        <span>Ouvrir le Parcours Onboarding J1–J30</span>
+                      </button>
+                    )}
                     <button
                       onClick={() => onStartSimulation(scenarioOnboarding)}
-                      className="px-6 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                      className="px-5 py-3.5 text-xs font-bold text-light-on-surface bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant rounded-lg transition-colors flex items-center gap-2 cursor-pointer"
                     >
-                      <Play className="w-3.5 h-3.5 fill-white" />
-                      <span>Tester le Parcours Onboarding Cyber</span>
+                      <Play className="w-3.5 h-3.5 text-light-primary" />
+                      <span>Simulation Incident Cyber</span>
                     </button>
                   </div>
                 </div>
 
                 <div className="lg:col-span-5 p-6 bg-light-surface-container-low border border-light-outline-variant rounded-xl space-y-3.5">
-                  <div className="text-xs font-mono font-bold text-light-primary uppercase tracking-wider">Cas Concret Déployé</div>
+                  <div className="text-xs font-mono font-bold text-light-primary uppercase tracking-wider">Habilitation Certifiée</div>
                   <div className="text-base font-bold text-light-on-surface font-headline">
-                    Incident Cybersécurité & Données Souveraines
+                    Passeport Sécurité &amp; Conformité DGSSI / CNDP
                   </div>
                   <div className="text-xs text-light-on-surface-variant leading-relaxed">
-                    Détection d’une fuite potentielle de données. Le nouvel arrivant doit appliquer le protocole d'alerte et l'isolement sous 15 minutes.
+                    Validation des jalons J1–J30 + score ≥ 80 % aux pièges cyber pour débloquer l&apos;attestation officielle horodatée.
                   </div>
                   <div className="pt-2 flex flex-wrap gap-2 text-[11px] font-mono">
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Durée : 15 min</span>
-                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Charte DNSSI / DGSSI</span>
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-semibold rounded-md">Certification Immédiate</span>
+                    <span className="px-2.5 py-1 bg-light-surface-container-lowest border border-light-outline-variant text-light-on-surface rounded-md">Anti-Ingénierie Sociale</span>
+                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-semibold rounded-md">Passeport Audit</span>
                   </div>
                 </div>
               </>
