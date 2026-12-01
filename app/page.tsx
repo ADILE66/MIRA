@@ -306,7 +306,7 @@ export default function MiraStudioPlatformPage() {
             onClick={() => setActiveView('landing')}
             className="flex items-center gap-3 text-left cursor-pointer group"
           >
-            <MiraLogo size={32} className="group-hover:scale-105 transition-transform shadow-xs" />
+            <MiraLogo size={36} className="group-hover:scale-105 transition-transform" />
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
                 <span className="font-headline text-lg font-bold text-light-on-surface tracking-tight">
@@ -1246,7 +1246,7 @@ export default function MiraStudioPlatformPage() {
       {/* Clean Corporate Footer — Stitch Design System */}
       <footer className="bg-light-surface-container-lowest border-t border-light-outline-variant px-6 py-4 text-xs text-light-on-surface-variant flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-2">
-          <MiraLogo size={22} className="shadow-2xs" />
+          <MiraLogo size={24} />
           <span className="font-bold text-light-on-surface font-headline">
             MiraStudio
           </span>
