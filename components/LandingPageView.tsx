@@ -152,8 +152,8 @@ export default function LandingPageView({
   return (
     <div className="relative overflow-hidden bg-light-surface text-light-on-surface min-h-screen selection:bg-light-secondary-container selection:text-light-primary">
       {/* Background Subtle Ambience & Grid */}
-      <div className="absolute inset-0 bg-[radial-gradient(#C4C6D3_1px,transparent_1px)] [background-size:28px_28px] opacity-40 pointer-events-none" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[450px] bg-gradient-to-b from-[#CBD6FE]/30 via-[#FAF8FF]/10 to-transparent blur-3xl pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:28px_28px] opacity-40 pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[450px] bg-gradient-to-b from-[#D9E4F5]/40 via-[#10B981]/5 to-transparent blur-3xl pointer-events-none" />
 
       {/* =========================================================================
           1. HERO SECTION : HIGH-PRECISION VALUE PROPOSITION & LIVE COCKPIT
@@ -164,8 +164,8 @@ export default function LandingPageView({
           {/* Executive Live Badge */}
           <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-light-surface-container-lowest border border-light-outline-variant shadow-xs text-xs font-semibold text-light-primary">
             <span className="flex h-2 w-2 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-success"></span>
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#10B981] opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-[#10B981]"></span>
             </span>
             <span className="font-mono tracking-wide">MOTEUR HYBRIDE DÉTERMINISTE + RAG TEMPS RÉEL</span>
             <span className="text-light-outline-variant">·</span>
@@ -177,7 +177,7 @@ export default function LandingPageView({
             Le simulateur de vol décisionnel qui transforme vos documents internes en{' '}
             <span className="text-light-primary relative inline-block">
               réflexes d’excellence
-              <span className="absolute bottom-1 left-0 w-full h-[6px] bg-light-primary/15 rounded-full -z-10" />
+              <span className="absolute bottom-1 left-0 w-full h-[5px] bg-[#10B981]/30 rounded-full -z-10" />
             </span>.
           </h1>
 
@@ -192,7 +192,7 @@ export default function LandingPageView({
           <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
             <button
               onClick={() => onStartSimulation(scenarioUpskilling)}
-              className="px-7 py-4 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg shadow-md transition-all flex items-center gap-2.5 group cursor-pointer hover:shadow-lg active:scale-98"
+              className="px-7 py-4 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg shadow-md transition-all flex items-center gap-2.5 group cursor-pointer hover:shadow-lg active:scale-98"
             >
               <span className="material-symbols-outlined text-base">flight_takeoff</span>
               <span>Lancer une Simulation Live</span>
@@ -209,7 +209,7 @@ export default function LandingPageView({
 
             <button
               onClick={onNavigateToStudio}
-              className="px-5 py-4 text-xs font-semibold text-light-primary hover:text-[#1B4396] transition-colors flex items-center gap-2 cursor-pointer"
+              className="px-5 py-4 text-xs font-semibold text-light-primary hover:text-[#07306D] transition-colors flex items-center gap-2 cursor-pointer"
             >
               <Sparkles className="w-4 h-4 text-success" />
               <span>Créer un scénario RAG (30s)</span>
@@ -493,7 +493,7 @@ export default function LandingPageView({
               {/* Call to test session */}
               <button
                 onClick={() => onStartSimulation(scenarioUpskilling)}
-                className="w-full py-3 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                className="w-full py-3 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-xs active:scale-98"
               >
                 <span>Entrer dans ce cockpit en direct</span>
                 <ChevronRight className="w-4 h-4" />
@@ -581,7 +581,7 @@ export default function LandingPageView({
                     {onNavigateToSuite && (
                       <button
                         onClick={() => onNavigateToSuite('upskilling_suite')}
-                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
                       >
                         <Award className="w-4 h-4" />
                         <span>Ouvrir la Suite Upskilling &amp; CSF</span>
@@ -643,7 +643,7 @@ export default function LandingPageView({
                     {onNavigateToSuite && (
                       <button
                         onClick={() => onNavigateToSuite('business_game_suite')}
-                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
                       >
                         <BarChart3 className="w-4 h-4" />
                         <span>Ouvrir la Salle de Marché Multi-Équipes</span>
@@ -705,7 +705,7 @@ export default function LandingPageView({
                     {onNavigateToSuite && (
                       <button
                         onClick={() => onNavigateToSuite('recruitment_pipeline')}
-                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
                       >
                         <Users className="w-4 h-4" />
                         <span>Ouvrir le Pipeline Recrutement 4 Étages</span>
@@ -767,7 +767,7 @@ export default function LandingPageView({
                     {onNavigateToSuite && (
                       <button
                         onClick={() => onNavigateToSuite('onboarding_suite')}
-                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+                        className="px-5 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg transition-colors flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
                       >
                         <Shield className="w-4 h-4" />
                         <span>Ouvrir le Parcours Onboarding J1–J30</span>
@@ -892,7 +892,7 @@ export default function LandingPageView({
           </div>
 
           {/* Right 6 cols: Real-Time Results Card */}
-          <div className="lg:col-span-6 p-7 bg-gradient-to-br from-[#002C76] to-[#1B4396] text-white rounded-2xl shadow-xl space-y-6">
+          <div className="lg:col-span-6 p-7 bg-gradient-to-br from-[#021C42] to-[#07306D] text-white rounded-2xl shadow-xl space-y-6 border border-[#10B981]/25">
             <div className="flex items-center justify-between border-b border-white/20 pb-4">
               <div className="space-y-0.5">
                 <div className="text-xs font-mono text-light-secondary-container tracking-wider uppercase">Économies Annuelles Estimées</div>
@@ -900,7 +900,7 @@ export default function LandingPageView({
                   {calculatedSavings.savings.toLocaleString()} MAD
                 </div>
               </div>
-              <span className="px-3 py-1 bg-emerald-400 text-emerald-950 rounded-full font-mono font-bold text-xs">
+              <span className="px-3 py-1 bg-[#10B981] text-[#021C42] rounded-full font-mono font-bold text-xs">
                 - {calculatedSavings.percent} % de coût
               </span>
             </div>
@@ -922,7 +922,7 @@ export default function LandingPageView({
                 <span className="font-mono font-bold text-emerald-300">88 % vs 14 % (Passif)</span>
               </div>
               <div className="h-2 w-full bg-white/20 rounded-full overflow-hidden">
-                <div className="h-full bg-emerald-400 rounded-full" style={{ width: '88%' }} />
+                <div className="h-full bg-[#10B981] rounded-full" style={{ width: '88%' }} />
               </div>
             </div>
 
@@ -931,7 +931,7 @@ export default function LandingPageView({
                 if (onNavigateToPricing) onNavigateToPricing();
                 else onStartSimulation(scenarioUpskilling);
               }}
-              className="w-full py-3.5 text-xs font-bold text-[#002C76] bg-white hover:bg-slate-100 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
+              className="w-full py-3.5 text-xs font-bold text-[#021C42] bg-white hover:bg-slate-100 rounded-lg transition-colors flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98"
             >
               <span>Consulter les Tarifs & Forfaits Déployés</span>
               <ArrowRight className="w-4 h-4" />
@@ -1114,7 +1114,7 @@ export default function LandingPageView({
             </div>
 
             <div className="p-7 bg-light-surface-container-lowest border border-light-outline-variant rounded-2xl shadow-xs space-y-3.5">
-              <div className="w-9 h-9 rounded-xl bg-[#1B4396] text-white font-bold flex items-center justify-center text-sm font-headline">
+              <div className="w-9 h-9 rounded-xl bg-[#07306D] text-white font-bold flex items-center justify-center text-sm font-headline">
                 2
               </div>
               <h3 className="text-base font-bold text-light-on-surface font-headline">
@@ -1141,7 +1141,7 @@ export default function LandingPageView({
           <div className="text-center pt-2">
             <button
               onClick={onNavigateToStudio}
-              className="px-7 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
+              className="px-7 py-3.5 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg transition-colors inline-flex items-center gap-2 cursor-pointer shadow-xs active:scale-98"
             >
               <Sparkles className="w-4 h-4" />
               <span>Accéder au Studio RAG pour créer un scénario</span>
@@ -1354,7 +1354,7 @@ export default function LandingPageView({
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <button
               onClick={() => onStartSimulation(scenarioUpskilling)}
-              className="px-8 py-4 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#1B4396] rounded-lg shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-98"
+              className="px-8 py-4 text-xs font-bold text-light-on-primary bg-light-primary hover:bg-[#07306D] rounded-lg shadow-md transition-all flex items-center gap-2 cursor-pointer active:scale-98"
             >
               <Play className="w-4 h-4 fill-white" />
               <span>Démarrer une Simulation Immédiatement</span>

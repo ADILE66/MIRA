@@ -3,46 +3,82 @@
 @import url('https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Source+Code+Pro:wght@500;600;700&family=Wix+Madefor+Display:wght@600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block');
 
+@theme {
+  --color-light-primary: #021C42;
+  --color-light-primary-container: #07306D;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-on-primary-container: #B8CEEF;
+
+  --color-light-secondary: #334E7B;
+  --color-light-secondary-container: #D9E4F5;
+  --color-light-on-secondary-container: #021C42;
+
+  --color-light-surface: #F8FAFC;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F1F5F9;
+  --color-light-surface-container: #E8EEF5;
+  --color-light-surface-container-high: #E2E8F0;
+  --color-light-surface-container-highest: #CBD5E1;
+
+  --color-light-on-surface: #0F172A;
+  --color-light-on-surface-variant: #475569;
+  --color-light-outline: #64748B;
+  --color-light-outline-variant: #CBD5E1;
+
+  --color-success: #059669;
+  --color-success-container: #D1FAE5;
+  --color-on-success-container: #064E3B;
+
+  --color-warning: #B45309;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #451A03;
+
+  --color-light-error: #DC2626;
+  --color-light-error-container: #FEE2E2;
+}
+
 :root {
-  --color-primary: #002C76;
-  --color-primary-container: #1B4396;
+  /* Logo Navy & Horizon Emerald Palette */
+  --color-primary: #021C42;
+  --color-primary-container: #07306D;
   --color-on-primary: #FFFFFF;
-  --color-on-primary-container: #9BB5FF;
-  
-  --color-secondary: #525D80;
-  --color-secondary-container: #CBD6FE;
-  --color-on-secondary-container: #515C7E;
-  
-  --color-success: #146C2E;
-  --color-success-container: #C4EED0;
-  --color-on-success-container: #072711;
-  
-  --color-warning: #8F4E00;
-  --color-warning-container: #FFDCC1;
-  --color-on-warning-container: #2E1500;
-  
-  --color-error: #BA1A1A;
-  --color-error-container: #FFDAD6;
-  --color-on-error-container: #93000A;
+  --color-on-primary-container: #B8CEEF;
+
+  --color-secondary: #334E7B;
+  --color-secondary-container: #D9E4F5;
+  --color-on-secondary-container: #021C42;
+
+  --color-horizon-emerald: #10B981;
+  --color-success: #059669;
+  --color-success-container: #D1FAE5;
+  --color-on-success-container: #064E3B;
+
+  --color-warning: #B45309;
+  --color-warning-container: #FEF3C7;
+  --color-on-warning-container: #451A03;
+
+  --color-error: #DC2626;
+  --color-error-container: #FEE2E2;
+  --color-on-error-container: #7F1D1D;
 
   --color-surface-lowest: #FFFFFF;
-  --color-surface-low: #F4F3FB;
-  --color-surface: #FAF8FF;
-  --color-surface-container: #EEEDF5;
-  --color-surface-high: #E8E7EF;
-  --color-surface-highest: #E2E2E9;
-  
-  --color-on-surface: #1A1B21;
-  --color-on-surface-variant: #434651;
-  --color-outline: #747783;
-  --color-outline-variant: #C4C6D3;
+  --color-surface-low: #F1F5F9;
+  --color-surface: #F8FAFC;
+  --color-surface-container: #E8EEF5;
+  --color-surface-high: #E2E8F0;
+  --color-surface-highest: #CBD5E1;
+
+  --color-on-surface: #0F172A;
+  --color-on-surface-variant: #475569;
+  --color-outline: #64748B;
+  --color-outline-variant: #CBD5E1;
 }
 
 @layer base {
   body {
     font-family: 'Instrument Sans', system-ui, -apple-system, sans-serif;
-    background-color: #FAF8FF;
-    color: #1A1B21;
+    background-color: #F8FAFC;
+    color: #0F172A;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -70,40 +106,40 @@
   vertical-align: middle;
 }
 
-/* Design System Utilities */
-.bg-light-primary { background-color: #002C76; }
-.bg-light-primary-container { background-color: #1B4396; }
-.text-light-primary { color: #002C76; }
+/* Design System Utilities — Harmonized with Logo (#021C42 + #10B981) */
+.bg-light-primary { background-color: #021C42; }
+.bg-light-primary-container { background-color: #07306D; }
+.text-light-primary { color: #021C42; }
 .text-light-on-primary { color: #FFFFFF; }
-.text-light-on-primary-container { color: #9BB5FF; }
+.text-light-on-primary-container { color: #B8CEEF; }
 
-.bg-light-secondary { background-color: #525D80; }
-.bg-light-secondary-container { background-color: #CBD6FE; }
-.text-light-on-secondary-container { color: #515C7E; }
+.bg-light-secondary { background-color: #334E7B; }
+.bg-light-secondary-container { background-color: #D9E4F5; }
+.text-light-on-secondary-container { color: #021C42; }
 
-.bg-light-surface { background-color: #FAF8FF; }
+.bg-light-surface { background-color: #F8FAFC; }
 .bg-light-surface-container-lowest { background-color: #FFFFFF; }
-.bg-light-surface-container-low { background-color: #F4F3FB; }
-.bg-light-surface-container { background-color: #EEEDF5; }
-.bg-light-surface-container-high { background-color: #E8E7EF; }
-.bg-light-surface-container-highest { background-color: #E2E2E9; }
+.bg-light-surface-container-low { background-color: #F1F5F9; }
+.bg-light-surface-container { background-color: #E8EEF5; }
+.bg-light-surface-container-high { background-color: #E2E8F0; }
+.bg-light-surface-container-highest { background-color: #CBD5E1; }
 
-.text-light-on-surface { color: #1A1B21; }
-.text-light-on-surface-variant { color: #434651; }
+.text-light-on-surface { color: #0F172A; }
+.text-light-on-surface-variant { color: #475569; }
 
-.border-light-outline { border-color: #747783; }
-.border-light-outline-variant { border-color: #C4C6D3; }
+.border-light-outline { border-color: #64748B; }
+.border-light-outline-variant { border-color: #CBD5E1; }
 
-.bg-success-container { background-color: #C4EED0; }
-.text-on-success-container { color: #072711; }
-.text-success { color: #146C2E; }
+.bg-success-container { background-color: #D1FAE5; }
+.text-on-success-container { color: #064E3B; }
+.text-success { color: #059669; }
 
-.bg-warning-container { background-color: #FFDCC1; }
-.text-on-warning-container { color: #2E1500; }
-.text-warning { color: #8F4E00; }
+.bg-warning-container { background-color: #FEF3C7; }
+.text-on-warning-container { color: #451A03; }
+.text-warning { color: #B45309; }
 
-.bg-light-error-container { background-color: #FFDAD6; }
-.text-light-error { color: #BA1A1A; }
+.bg-light-error-container { background-color: #FEE2E2; }
+.text-light-error { color: #DC2626; }
 
 .text-balance { text-wrap: balance; }
 .text-pretty { text-wrap: pretty; }

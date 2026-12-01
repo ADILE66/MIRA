@@ -19,7 +19,7 @@ export const INITIAL_ORGANIZATIONS: OrganizationTenant[] = [
     slug: 'atlas-group-ma',
     sector: 'ETI Marocaine — FinTech, Cloud Souverain & Logistique (Tanger Med / Casa)',
     planTier: 'Enterprise',
-    brandColor: '#3B82F6',
+    brandColor: '#021C42',
     activeUsersCount: 185,
   },
   {

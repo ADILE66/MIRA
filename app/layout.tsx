@@ -45,7 +45,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="fr" className="bg-[#FAF8FF] text-[#1A1B21]">
+    <html lang="fr" className="bg-[#F8FAFC] text-[#0F172A]">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
@@ -60,7 +60,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body
         suppressHydrationWarning
-        className="bg-[#FAF8FF] text-[#1A1B21] font-sans antialiased selection:bg-[#CBD6FE] selection:text-[#002C76] min-h-screen"
+        className="bg-[#F8FAFC] text-[#0F172A] font-sans antialiased selection:bg-[#D1FAE5] selection:text-[#021C42] min-h-screen"
       >
         {children}
       </body>

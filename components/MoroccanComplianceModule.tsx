@@ -495,7 +495,7 @@ export default function MoroccanComplianceModule({
               type="button"
               onClick={handleGenerateAndPreviewScenario}
               disabled={isGeneratingScenario || !aiBrief.trim()}
-              className="w-full py-2.5 px-4 bg-light-primary hover:bg-[#1B4396] disabled:opacity-40 text-white text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs"
+              className="w-full py-2.5 px-4 bg-light-primary hover:bg-[#07306D] disabled:opacity-40 text-white text-xs font-medium rounded-lg transition-colors flex items-center justify-center gap-2 shadow-xs"
             >
               {isGeneratingScenario ? (
                 <>
@@ -722,7 +722,7 @@ export default function MoroccanComplianceModule({
                 <button
                   type="button"
                   onClick={() => onLaunchScenario(previewScenario)}
-                  className="px-4 py-2.5 bg-light-primary hover:bg-[#1B4396] text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 shadow-xs"
+                  className="px-4 py-2.5 bg-light-primary hover:bg-[#07306D] text-white text-xs font-medium rounded-lg transition-colors flex items-center gap-2 whitespace-nowrap shrink-0 shadow-xs"
                 >
                   <Play className="w-3.5 h-3.5" />
                   Lancer ce Scénario Pré-visualisé dans le Cockpit

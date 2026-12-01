@@ -358,8 +358,8 @@ export default function EvaluationDebrief({
                 {/* Participant score polygon */}
                 <polygon
                   points={scorePolygonPoints}
-                  fill="rgba(0, 44, 118, 0.2)"
-                  stroke="#002C76"
+                  fill="rgba(2, 28, 66, 0.18)"
+                  stroke="#021C42"
                   strokeWidth="2.5"
                 />
 
@@ -378,8 +378,8 @@ export default function EvaluationDebrief({
                         cx={pt.x}
                         cy={pt.y}
                         r={isSelected ? 6 : 4.5}
-                        fill={isSelected ? '#1B4396' : '#002C76'}
-                        stroke="#FAF8FF"
+                        fill={isSelected ? '#10B981' : '#021C42'}
+                        stroke="#F8FAFC"
                         strokeWidth="2"
                       />
                       <text

@@ -146,8 +146,8 @@ export default function PricingView({
   return (
     <div className="relative overflow-hidden bg-light-surface text-light-on-surface min-h-screen py-16 lg:py-24 selection:bg-light-secondary-container selection:text-light-primary">
       {/* Background Subtle Ambiance */}
-      <div className="absolute inset-0 bg-[radial-gradient(#C4C6D3_1px,transparent_1px)] [background-size:28px_28px] opacity-40 pointer-events-none" />
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[400px] bg-gradient-to-b from-[#CBD6FE]/30 via-[#FAF8FF]/10 to-transparent blur-3xl pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(#CBD5E1_1px,transparent_1px)] [background-size:28px_28px] opacity-40 pointer-events-none" />
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[1000px] h-[400px] bg-gradient-to-b from-[#D9E4F5]/40 via-[#10B981]/5 to-transparent blur-3xl pointer-events-none" />
 
       <div className="relative max-w-7xl mx-auto px-6 space-y-16">
         
@@ -360,7 +360,7 @@ export default function PricingView({
                       }}
                       className={`w-full py-3.5 px-4 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-sm active:scale-98 ${
                         plan.highlight
-                          ? 'bg-light-primary hover:bg-[#1B4396] text-white'
+                          ? 'bg-light-primary hover:bg-[#07306D] text-white'
                           : 'bg-light-surface-container-lowest hover:bg-light-surface-container-low text-light-on-surface border border-light-outline-variant'
                       }`}
                     >
@@ -533,8 +533,8 @@ export default function PricingView({
         {/* =========================================================================
             BOTTOM CALL TO ACTION BANNER
            ========================================================================= */}
-        <div className="p-8 lg:p-12 rounded-3xl bg-gradient-to-br from-[#002C76] to-[#1B4396] text-white shadow-xl text-center space-y-6">
-          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/10 text-light-secondary-container text-xs font-mono font-bold">
+        <div className="p-8 lg:p-12 rounded-3xl bg-gradient-to-br from-[#021C42] to-[#07306D] text-white shadow-xl text-center space-y-6 border border-[#10B981]/25">
+          <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-white/10 text-[#D1FAE5] text-xs font-mono font-bold">
             ESSAI PILOTE SANS ENGAGEMENT
           </div>
 
@@ -549,7 +549,7 @@ export default function PricingView({
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
             <button
               onClick={() => onStartSimulation(flagshipScenario)}
-              className="px-6 py-3.5 text-xs font-bold text-[#002C76] bg-white hover:bg-slate-100 rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer"
+              className="px-6 py-3.5 text-xs font-bold text-[#021C42] bg-white hover:bg-slate-100 rounded-xl transition-all shadow-md flex items-center gap-2 cursor-pointer"
             >
               <span>Lancer une Simulation Gratuite</span>
               <ArrowRight className="w-4 h-4" />
