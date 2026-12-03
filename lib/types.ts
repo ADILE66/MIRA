@@ -260,6 +260,9 @@ export interface CandidateApplication {
   rawCvText: string;
   anonymizedCvText: string;
   maskedFields: string[];
+  cvFileName?: string;
+  cvFileMimeType?: string;
+  cvFileBase64?: string;
   stage: CandidateFunnelStage;
   cvMatchResult: {
     overallScore: number; // 0-100

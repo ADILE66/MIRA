@@ -33,6 +33,9 @@ export async function POST(req: NextRequest) {
       linkedinUrl = '',
       rawCvText,
       cndpConsentAccepted,
+      cvFileName,
+      cvFileMimeType,
+      cvFileBase64,
     } = body;
 
     const targetOrgId = organizationId || auth.organizationId;
@@ -91,6 +94,12 @@ export async function POST(req: NextRequest) {
       rawCvText,
       anonymizedCvText,
       maskedFields,
+      cvFileName: cvFileName || undefined,
+      cvFileMimeType: cvFileMimeType || undefined,
+      cvFileBase64:
+        typeof cvFileBase64 === 'string' && cvFileBase64.length <= 2_000_000
+          ? cvFileBase64
+          : undefined,
       stage: cvMatchResult.passedMustHaves && cvMatchResult.overallScore >= 60 ? 'cv_screened' : 'rejected_cv',
       cvMatchResult,
       osintVerification,

@@ -207,6 +207,9 @@ export class DatabaseRepository {
           raw_cv_text TEXT,
           anonymized_cv_text TEXT,
           masked_fields JSONB,
+          cv_file_name TEXT,
+          cv_file_mime_type TEXT,
+          cv_file_base64 TEXT,
           stage TEXT NOT NULL,
           cv_match_result JSONB,
           osint_verification JSONB,
@@ -219,6 +222,10 @@ export class DatabaseRepository {
           created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
         );
       `;
+
+      await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_name TEXT;`;
+      await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_mime_type TEXT;`;
+      await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_base64 TEXT;`;
 
       await sql`
         CREATE TABLE IF NOT EXISTS upskilling_enrollments (
@@ -1072,6 +1079,7 @@ export class DatabaseRepository {
                      email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
                      cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
                      anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                     cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
                      stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
                      psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
                      simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
@@ -1087,6 +1095,7 @@ export class DatabaseRepository {
                      email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
                      cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
                      anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                     cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
                      stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
                      psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
                      simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
@@ -1119,6 +1128,7 @@ export class DatabaseRepository {
                  email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
                  cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
                  anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                 cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
                  stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
                  psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
                  simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
@@ -1154,7 +1164,8 @@ export class DatabaseRepository {
           INSERT INTO candidate_applications (
             id, job_posting_id, organization_id, anonymized_code, candidate_real_name,
             email, phone, linkedin_url, cndp_consent_accepted, cndp_consent_timestamp,
-            raw_cv_text, anonymized_cv_text, masked_fields, stage, cv_match_result,
+            raw_cv_text, anonymized_cv_text, masked_fields, cv_file_name, cv_file_mime_type, cv_file_base64,
+            stage, cv_match_result,
             osint_verification, psychometric_result, simulation_session_id, simulation_score,
             video_interview_result, final_interview_slot, polite_rejection_draft
           )
@@ -1162,7 +1173,9 @@ export class DatabaseRepository {
             ${cand.id}, ${cand.jobPostingId}, ${cand.organizationId}, ${cand.anonymizedCode},
             ${cand.candidateRealName}, ${cand.email}, ${cand.phone}, ${cand.linkedinUrl || null},
             ${cand.cndpConsentAccepted}, ${cand.cndpConsentTimestamp}, ${cand.rawCvText},
-            ${cand.anonymizedCvText}, ${JSON.stringify(cand.maskedFields)}, ${cand.stage},
+            ${cand.anonymizedCvText}, ${JSON.stringify(cand.maskedFields)},
+            ${cand.cvFileName || null}, ${cand.cvFileMimeType || null}, ${cand.cvFileBase64 || null},
+            ${cand.stage},
             ${JSON.stringify(cand.cvMatchResult)}, ${JSON.stringify(cand.osintVerification)},
             ${cand.psychometricResult ? JSON.stringify(cand.psychometricResult) : null},
             ${cand.simulationSessionId || null}, ${cand.simulationScore ?? null},

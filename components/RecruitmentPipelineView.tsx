@@ -25,6 +25,8 @@ import {
   Award,
   Lock,
   Mail,
+  Upload,
+  Download,
 } from 'lucide-react';
 import {
   JobPostingRequirement,
@@ -67,15 +69,21 @@ export default function RecruitmentPipelineView({
   const [newJobDesc, setNewJobDesc] = useState('');
   const [isCreatingJob, setIsCreatingJob] = useState(false);
 
-  // Stage 2: Submit CV Form State
+  // Stage 2: Submit CV Form & File Upload State
   const [showSubmitCvForm, setShowSubmitCvForm] = useState(false);
   const [cvName, setCvName] = useState('');
   const [cvEmail, setCvEmail] = useState('');
   const [cvPhone, setCvPhone] = useState('');
   const [cvLinkedin, setCvLinkedin] = useState('');
   const [cvText, setCvText] = useState('');
+  const [cvFileName, setCvFileName] = useState<string>('');
+  const [cvFileMimeType, setCvFileMimeType] = useState<string>('');
+  const [cvFileBase64, setCvFileBase64] = useState<string>('');
   const [cndpConsent, setCndpConsent] = useState(true);
   const [isScreeningCv, setIsScreeningCv] = useState(false);
+  const [isParsingCvFile, setIsParsingCvFile] = useState(false);
+  const [batchProgressText, setBatchProgressText] = useState<string | null>(null);
+  const cvFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Stage 3: Deterministic Test Runner State
   const [testAnswers, setTestAnswers] = useState<Record<string, number>>({});
@@ -242,6 +250,9 @@ export default function RecruitmentPipelineView({
           linkedinUrl: cvLinkedin,
           rawCvText: cvText,
           cndpConsentAccepted: cndpConsent,
+          cvFileName: cvFileName || undefined,
+          cvFileMimeType: cvFileMimeType || undefined,
+          cvFileBase64: cvFileBase64 || undefined,
         }),
       });
       const data = await res.json();
@@ -250,6 +261,9 @@ export default function RecruitmentPipelineView({
       setCandidates((prev) => [data.candidate, ...prev]);
       setSelectedCandidateId(data.candidate.id);
       setShowSubmitCvForm(false);
+      setCvFileName('');
+      setCvFileMimeType('');
+      setCvFileBase64('');
       setSuccessBanner(
         `CV anonymisé (${data.candidate.anonymizedCode}) et audité : score ${data.candidate.cvMatchResult.overallScore}/100 (${
           data.candidate.stage === 'rejected_cv' ? 'Rejet auditable généré' : 'Retenu pour Étage 3'
@@ -260,6 +274,266 @@ export default function RecruitmentPipelineView({
     } finally {
       setIsScreeningCv(false);
     }
+  };
+
+  // Helper: Convert uploaded File to Base64 payload
+  const readFileAsBase64 = (file: File): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const result = String(reader.result || '');
+        const commaIdx = result.indexOf(',');
+        resolve(commaIdx !== -1 ? result.slice(commaIdx + 1) : result);
+      };
+      reader.onerror = () => reject(new Error(`Impossible de lire ${file.name}`));
+      reader.readAsDataURL(file);
+    });
+
+  // Handler: Single or Batch CV File Upload + AI Extraction + Screening
+  const handleCvFilesSelected = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0 || !activeJob) return;
+    const files = Array.from(fileList);
+    setErrorBanner(null);
+    setSuccessBanner(null);
+
+    if (files.length === 1) {
+      // Single File -> Parse via Gemini AI & prefill form
+      const file = files[0];
+      setIsParsingCvFile(true);
+      setShowSubmitCvForm(true);
+      try {
+        const base64Data = await readFileAsBase64(file);
+        const res = await fetch('/api/recruitment/parse-cv', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64Data,
+            mimeType: file.type || 'application/pdf',
+            fileName: file.name,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Échec extraction de ${file.name}`);
+
+        setCvName(data.parsed.candidateRealName || '');
+        setCvEmail(data.parsed.email || '');
+        setCvPhone(data.parsed.phone || '');
+        setCvLinkedin(data.parsed.linkedinUrl || '');
+        setCvText(data.parsed.rawCvText || '');
+        setCvFileName(file.name);
+        setCvFileMimeType(file.type || 'application/pdf');
+        setCvFileBase64(base64Data.length <= 1_800_000 ? base64Data : '');
+        setSuccessBanner(
+          `Fichier « ${file.name} » analysé par l'IA ! Vérifiez les champs puis cliquez sur « Anonymiser, Scorer & Auditer ».`
+        );
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Erreur lecture du CV.');
+      } finally {
+        setIsParsingCvFile(false);
+        if (cvFileInputRef.current) cvFileInputRef.current.value = '';
+      }
+      return;
+    }
+
+    // Multiple Files (Batch Mode) -> Parse + Anonymize + Score every CV automatically
+    if (!cndpConsent) {
+      setErrorBanner(
+        'Conformité CNDP Loi 09-08 : cochez le consentement CNDP avant de lancer une analyse en lot.'
+      );
+      return;
+    }
+
+    setIsParsingCvFile(true);
+    setShowSubmitCvForm(true);
+    let processedCount = 0;
+    let retainedCount = 0;
+    const newCandidates: CandidateApplication[] = [];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setBatchProgressText(
+          `Analyse IA & Anonymisation (${i + 1}/${files.length}) : ${file.name}...`
+        );
+        const base64Data = await readFileAsBase64(file);
+
+        const parseRes = await fetch('/api/recruitment/parse-cv', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64Data,
+            mimeType: file.type || 'application/pdf',
+            fileName: file.name,
+          }),
+        });
+        const parseData = await parseRes.json();
+        if (!parseRes.ok) continue;
+
+        const screenRes = await fetch('/api/recruitment/candidates', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            organizationId,
+            jobPostingId: activeJob.id,
+            candidateRealName: parseData.parsed.candidateRealName || file.name,
+            email: parseData.parsed.email || `candidat.${i + 1}@domaine.ma`,
+            phone: parseData.parsed.phone || '',
+            linkedinUrl: parseData.parsed.linkedinUrl || '',
+            rawCvText: parseData.parsed.rawCvText || '',
+            cndpConsentAccepted: cndpConsent,
+            cvFileName: file.name,
+            cvFileMimeType: file.type || 'application/pdf',
+            cvFileBase64: base64Data.length <= 1_800_000 ? base64Data : undefined,
+          }),
+        });
+        const screenData = await screenRes.json();
+        if (screenRes.ok && screenData.candidate) {
+          newCandidates.push(screenData.candidate);
+          processedCount += 1;
+          if (screenData.candidate.stage !== 'rejected_cv') retainedCount += 1;
+        }
+      }
+
+      if (newCandidates.length > 0) {
+        setCandidates((prev) => [...newCandidates, ...prev]);
+        setSelectedCandidateId(newCandidates[0].id);
+        setShowSubmitCvForm(false);
+        setSuccessBanner(
+          `Lot terminé : ${processedCount}/${files.length} CV(s) analysé(s) par IA (${retainedCount} retenu(s), ${
+            processedCount - retainedCount
+          } rejet(s) auditable(s)).`
+        );
+      } else {
+        setErrorBanner("Aucun CV du lot n'a pu être traité.");
+      }
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Erreur traitement lot CV.');
+    } finally {
+      setIsParsingCvFile(false);
+      setBatchProgressText(null);
+      if (cvFileInputRef.current) cvFileInputRef.current.value = '';
+    }
+  };
+
+  // Download Original CV (binary PDF/DOCX if stored, or raw text fallback)
+  const handleDownloadOriginalCv = (cand: CandidateApplication) => {
+    if (cand.cvFileBase64 && cand.cvFileMimeType) {
+      const byteChars = atob(cand.cvFileBase64);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) {
+        byteNumbers[i] = byteChars.charCodeAt(i);
+      }
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: cand.cvFileMimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = cand.cvFileName || `${cand.anonymizedCode}_CV.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    const blob = new Blob([cand.rawCvText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${cand.anonymizedCode}_${cand.candidateRealName.replace(/\s+/g, '_')}_CV.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Download Blind CV + Full Explainable Audit Report
+  const handleDownloadAuditDossier = (cand: CandidateApplication) => {
+    const content = `================================================================================
+DOSSIER DE PRÉSÉLECTION & AUDITABILITÉ IA — MIRASTUDIO RECRUTEMENT
+Conformité Code du Travail (Loi 65-99) & CNDP (Loi 09-08)
+================================================================================
+
+CODE ANONYME             : ${cand.anonymizedCode}
+CANDIDAT                 : ${cand.candidateRealName} (${cand.email})
+STATUT PIPELINE          : ${stageLabel(cand.stage)}
+SCORE MATCHING BLIND     : ${cand.cvMatchResult.overallScore} / 100
+CONSENTEMENT CNDP 09-08  : ${cand.cndpConsentAccepted ? `Accepté le ${cand.cndpConsentTimestamp}` : 'Non fourni'}
+
+--------------------------------------------------------------------------------
+1. CV ANONYMISÉ SOUMIS À L'IA (CHAMPS MASQUÉS : ${cand.maskedFields.join(', ')})
+--------------------------------------------------------------------------------
+${cand.anonymizedCvText}
+
+--------------------------------------------------------------------------------
+2. TRAÇABILITÉ CRITÈRE PAR CRITÈRE (PREUVES & CITATIONS DU CV)
+--------------------------------------------------------------------------------
+${cand.cvMatchResult.criterionScores
+  .map(
+    (c, idx) =>
+      `${idx + 1}. ${c.criterionLabel} [${c.met ? 'VALIDÉ' : 'NON ATTEINT'} — ${c.score}/100${
+        c.isMustHave ? ' · ÉLIMINATOIRE' : ''
+      }]
+   • Citation CV : ${c.cvCitation}
+   • Analyse     : ${c.justification}`
+  )
+  .join('\n\n')}
+
+${
+  cand.cvMatchResult.rejectionAuditReason
+    ? `--------------------------------------------------------------------------------
+MOTIF LÉGAL D'AUDITABILITÉ DU REJET
+--------------------------------------------------------------------------------
+${cand.cvMatchResult.rejectionAuditReason}\n`
+    : ''
+}
+--------------------------------------------------------------------------------
+3. VÉRIFICATION COHÉRENCE PUBLIQUE (OSINT) : ${cand.osintVerification.status}
+--------------------------------------------------------------------------------
+${cand.osintVerification.findings.map((f) => `• ${f}`).join('\n') || 'Aucune mention externe.'}
+================================================================================`;
+
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Audit_${cand.anonymizedCode}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Export Entire Pipeline Table as CSV (Excel / ATS compatible)
+  const handleExportPipelineCsv = () => {
+    const headers = [
+      'Code Anonyme',
+      'Nom Complet',
+      'Email',
+      'Statut',
+      'Score Blind CV',
+      'Must-Have OK',
+      'OSINT',
+      'Score Tests',
+      'Score Video RAG',
+      'RDV Final',
+      'Motif Rejet Audit',
+    ];
+    const escapeCsv = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = candidates.map((c) => [
+      c.anonymizedCode,
+      c.candidateRealName,
+      c.email,
+      stageLabel(c.stage),
+      c.cvMatchResult.overallScore,
+      c.cvMatchResult.passedMustHaves ? 'OUI' : 'NON',
+      c.osintVerification.status,
+      c.psychometricResult?.totalDeterministicScore ?? '',
+      c.videoInterviewResult?.jobRelevanceScore ?? '',
+      c.finalInterviewSlot ?? '',
+      c.cvMatchResult.rejectionAuditReason ?? '',
+    ]);
+    const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map(escapeCsv).join(';')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `MiraStudio_Pipeline_Recrutement_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // Preset CV Helper for instant testing
@@ -870,16 +1144,39 @@ export default function RecruitmentPipelineView({
                 Étage 2 — Tri Aveugle (Blind CV), Matching Sémantique &amp; Audit OSINT (Loi 09-08)
               </h2>
               <p className="text-xs text-light-on-surface-variant">
-                Chaque CV est anonymisé avant notation IA. Tout rejet génère une preuve exacte citant le CV pour auditabilité totale.
+                Importez un ou plusieurs CV (PDF, DOCX, TXT) pour extraction IA, anonymisation aveugle et audit complet des rejets.
               </p>
             </div>
-            <button
-              onClick={() => setShowSubmitCvForm(!showSubmitCvForm)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-light-primary hover:bg-light-primary-container rounded-lg flex items-center gap-2 cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{showSubmitCvForm ? 'Fermer' : 'Soumettre / Tester un CV'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportPipelineCsv}
+                className="px-3.5 py-2 text-xs font-semibold text-light-on-surface bg-light-surface-container-lowest hover:bg-light-surface-container border border-light-outline-variant rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5 text-light-primary" />
+                <span>Exporter Pipeline (CSV)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowSubmitCvForm(true);
+                  setTimeout(() => cvFileInputRef.current?.click(), 50);
+                }}
+                className="px-3.5 py-2 text-xs font-semibold text-light-primary bg-light-secondary-container/60 hover:bg-light-secondary-container border border-light-primary/20 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Importer CV (PDF / Lot)</span>
+              </button>
+
+              <button
+                onClick={() => setShowSubmitCvForm(!showSubmitCvForm)}
+                className="px-4 py-2 text-xs font-semibold text-white bg-light-primary hover:bg-light-primary-container rounded-lg flex items-center gap-2 cursor-pointer shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{showSubmitCvForm ? 'Fermer' : 'Soumettre / Tester un CV'}</span>
+              </button>
+            </div>
           </div>
 
           {/* Submit CV Form */}
@@ -891,7 +1188,7 @@ export default function RecruitmentPipelineView({
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-bold text-light-on-surface font-headline flex items-center gap-2">
                   <EyeOff className="w-4 h-4 text-light-primary" />
-                  <span>Ingestion CV avec Anonymisation Automatique &amp; Contrôle CNDP</span>
+                  <span>Import &amp; Ingestion CV par IA avec Anonymisation Automatique</span>
                 </h3>
                 <div className="flex items-center gap-3 text-[11px]">
                   <button
@@ -909,6 +1206,52 @@ export default function RecruitmentPipelineView({
                     + Tester Profil Éliminatoire (Audit Rejet)
                   </button>
                 </div>
+              </div>
+
+              {/* Drag & Drop / Multi-File Upload Zone */}
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleCvFilesSelected(e.dataTransfer.files);
+                }}
+                onClick={() => cvFileInputRef.current?.click()}
+                className="p-5 rounded-xl border-2 border-dashed border-light-outline-variant hover:border-light-primary bg-light-surface-container-low/60 hover:bg-light-secondary-container/20 transition-all cursor-pointer text-center space-y-1.5"
+              >
+                <input
+                  ref={cvFileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
+                  onChange={(e) => handleCvFilesSelected(e.target.files)}
+                  className="hidden"
+                />
+                {isParsingCvFile ? (
+                  <div className="flex flex-col items-center gap-2 text-light-primary py-1">
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                    <span className="text-xs font-bold">
+                      {batchProgressText || 'Extraction du CV par Gemini IA en cours...'}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="w-9 h-9 rounded-full bg-light-secondary-container text-light-primary flex items-center justify-center mx-auto">
+                      <Upload className="w-4 h-4" />
+                    </div>
+                    <div className="text-xs font-bold text-light-on-surface">
+                      Glissez-déposez un ou plusieurs CV ici, ou cliquez pour parcourir
+                    </div>
+                    <div className="text-[11px] text-light-on-surface-variant">
+                      Formats supportés : <strong>PDF, DOCX, TXT, MD, PNG/JPG</strong> · 1 fichier = pré-remplissage IA · Plusieurs fichiers = <strong>analyse &amp; tri en lot automatique</strong>
+                    </div>
+                    {cvFileName && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold mt-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Fichier chargé : {cvFileName}</span>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1054,11 +1397,35 @@ export default function RecruitmentPipelineView({
                       Dossier d&apos;Auditabililité, Anonymisation &amp; OSINT
                     </h3>
                   </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-extrabold font-mono text-light-primary">
-                      {activeCandidate.cvMatchResult.overallScore}/100
+
+                  <div className="flex items-center gap-3">
+                    <div className="flex flex-col sm:flex-row gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadOriginalCv(activeCandidate)}
+                        className="px-2.5 py-1.5 text-[11px] font-semibold bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant rounded-lg flex items-center gap-1.5 cursor-pointer"
+                        title="Télécharger le CV du candidat"
+                      >
+                        <Download className="w-3.5 h-3.5 text-light-primary" />
+                        <span>{activeCandidate.cvFileName ? 'Télécharger PDF/CV' : 'Télécharger CV'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadAuditDossier(activeCandidate)}
+                        className="px-2.5 py-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-lg flex items-center gap-1.5 cursor-pointer"
+                        title="Télécharger le CV anonymisé et le rapport d'audit complet"
+                      >
+                        <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>Rapport Audit</span>
+                      </button>
                     </div>
-                    <div className="text-[10px] text-light-on-surface-variant">Score Sémantique Blind</div>
+
+                    <div className="text-right pl-2 border-l border-light-outline-variant">
+                      <div className="text-2xl font-extrabold font-mono text-light-primary">
+                        {activeCandidate.cvMatchResult.overallScore}/100
+                      </div>
+                      <div className="text-[10px] text-light-on-surface-variant">Score Blind</div>
+                    </div>
                   </div>
                 </div>
 
