@@ -30,6 +30,9 @@ export async function POST(req: NextRequest) {
       contractType = 'CDI (Loi 65-99)',
       rawDescription,
       linkedScenarioId,
+      jobFileName,
+      jobFileMimeType,
+      jobFileBase64,
     } = body;
 
     const targetOrgId = organizationId || auth.organizationId;
@@ -53,6 +56,11 @@ export async function POST(req: NextRequest) {
 
     if (linkedScenarioId) {
       parsedJob.linkedScenarioId = linkedScenarioId;
+    }
+    if (jobFileName) parsedJob.jobFileName = jobFileName;
+    if (jobFileMimeType) parsedJob.jobFileMimeType = jobFileMimeType;
+    if (typeof jobFileBase64 === 'string' && jobFileBase64.length <= 2_000_000) {
+      parsedJob.jobFileBase64 = jobFileBase64;
     }
 
     const saved = await db.createJobPosting(parsedJob);

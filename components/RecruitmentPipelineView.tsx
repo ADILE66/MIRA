@@ -60,14 +60,20 @@ export default function RecruitmentPipelineView({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
 
-  // Stage 1: New Job Form State
+  // Stage 1: New Job Form & File Upload State
   const [showNewJobForm, setShowNewJobForm] = useState(false);
   const [newJobTitle, setNewJobTitle] = useState('');
   const [newJobDept, setNewJobDept] = useState('Direction Commerciale');
   const [newJobLocation, setNewJobLocation] = useState('Casablanca (CFC) / Hybride');
   const [newJobContract, setNewJobContract] = useState<'CDI (Loi 65-99)' | 'CDD' | 'ANAPEC / Stage'>('CDI (Loi 65-99)');
   const [newJobDesc, setNewJobDesc] = useState('');
+  const [jobFileName, setJobFileName] = useState<string>('');
+  const [jobFileMimeType, setJobFileMimeType] = useState<string>('');
+  const [jobFileBase64, setJobFileBase64] = useState<string>('');
   const [isCreatingJob, setIsCreatingJob] = useState(false);
+  const [isParsingJobFile, setIsParsingJobFile] = useState(false);
+  const [jobBatchProgressText, setJobBatchProgressText] = useState<string | null>(null);
+  const jobFileInputRef = useRef<HTMLInputElement | null>(null);
 
   // Stage 2: Submit CV Form & File Upload State
   const [showSubmitCvForm, setShowSubmitCvForm] = useState(false);
@@ -207,6 +213,9 @@ export default function RecruitmentPipelineView({
           contractType: newJobContract,
           rawDescription: newJobDesc,
           linkedScenarioId: scenarios[2]?.id || scenarios[0]?.id,
+          jobFileName: jobFileName || undefined,
+          jobFileMimeType: jobFileMimeType || undefined,
+          jobFileBase64: jobFileBase64 || undefined,
         }),
       });
       const data = await res.json();
@@ -217,6 +226,9 @@ export default function RecruitmentPipelineView({
       setShowNewJobForm(false);
       setNewJobTitle('');
       setNewJobDesc('');
+      setJobFileName('');
+      setJobFileMimeType('');
+      setJobFileBase64('');
       setSuccessBanner(
         data.job.complianceGuardrails.blockedDiscriminatoryTerms.length > 0
           ? `Fiche créée. Garde-fou Loi 65-99 : ${data.job.complianceGuardrails.blockedDiscriminatoryTerms.length} mention(s) discriminatoire(s) bloquée(s) automatiquement.`
@@ -227,6 +239,185 @@ export default function RecruitmentPipelineView({
     } finally {
       setIsCreatingJob(false);
     }
+  };
+
+  // Stage 1: Single or Batch Job Posting File Upload + AI Extraction + Law 65-99 Audit
+  const handleJobFilesSelected = async (fileList: FileList | null) => {
+    if (!fileList || fileList.length === 0) return;
+    const files = Array.from(fileList);
+    setErrorBanner(null);
+    setSuccessBanner(null);
+
+    if (files.length === 1) {
+      const file = files[0];
+      setIsParsingJobFile(true);
+      setShowNewJobForm(true);
+      try {
+        const base64Data = await readFileAsBase64(file);
+        const res = await fetch('/api/recruitment/parse-job', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64Data,
+            mimeType: file.type || 'application/pdf',
+            fileName: file.name,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `Échec extraction de ${file.name}`);
+
+        setNewJobTitle(data.parsed.title || '');
+        setNewJobDept(data.parsed.department || 'Direction Métier');
+        setNewJobLocation(data.parsed.location || 'Casablanca / Hybride');
+        setNewJobContract(data.parsed.contractType || 'CDI (Loi 65-99)');
+        setNewJobDesc(data.parsed.rawDescription || '');
+        setJobFileName(file.name);
+        setJobFileMimeType(file.type || 'application/pdf');
+        setJobFileBase64(base64Data.length <= 1_800_000 ? base64Data : '');
+        setSuccessBanner(
+          `Fiche « ${file.name} » extraite par l'IA ! Vérifiez les champs puis cliquez sur « Extraire JSON & Auditer ».`
+        );
+      } catch (err: unknown) {
+        setErrorBanner(err instanceof Error ? err.message : 'Erreur lecture fiche de poste.');
+      } finally {
+        setIsParsingJobFile(false);
+        if (jobFileInputRef.current) jobFileInputRef.current.value = '';
+      }
+      return;
+    }
+
+    // Batch mode (2+ Job Posting files)
+    setIsParsingJobFile(true);
+    setShowNewJobForm(true);
+    let processedCount = 0;
+    const newJobs: JobPostingRequirement[] = [];
+
+    try {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        setJobBatchProgressText(
+          `Extraction IA & Audit Loi 65-99 (${i + 1}/${files.length}) : ${file.name}...`
+        );
+        const base64Data = await readFileAsBase64(file);
+
+        const parseRes = await fetch('/api/recruitment/parse-job', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            base64Data,
+            mimeType: file.type || 'application/pdf',
+            fileName: file.name,
+          }),
+        });
+        const parseData = await parseRes.json();
+        if (!parseRes.ok) continue;
+
+        const createRes = await fetch('/api/recruitment/jobs', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            organizationId,
+            title: parseData.parsed.title || file.name,
+            department: parseData.parsed.department || 'Direction Métier',
+            location: parseData.parsed.location || 'Casablanca / Hybride',
+            contractType: parseData.parsed.contractType || 'CDI (Loi 65-99)',
+            rawDescription: parseData.parsed.rawDescription || '',
+            linkedScenarioId: scenarios[2]?.id || scenarios[0]?.id,
+            jobFileName: file.name,
+            jobFileMimeType: file.type || 'application/pdf',
+            jobFileBase64: base64Data.length <= 1_800_000 ? base64Data : undefined,
+          }),
+        });
+        const createData = await createRes.json();
+        if (createRes.ok && createData.job) {
+          newJobs.push(createData.job);
+          processedCount += 1;
+        }
+      }
+
+      if (newJobs.length > 0) {
+        setJobs((prev) => [...newJobs, ...prev]);
+        setSelectedJobId(newJobs[0].id);
+        setShowNewJobForm(false);
+        setSuccessBanner(
+          `Lot terminé : ${processedCount}/${files.length} fiche(s) de poste structurée(s) en JSON et auditée(s) Loi 65-99.`
+        );
+      } else {
+        setErrorBanner("Aucune fiche de poste du lot n'a pu être extraite.");
+      }
+    } catch (err: unknown) {
+      setErrorBanner(err instanceof Error ? err.message : 'Erreur traitement lot fiches.');
+    } finally {
+      setIsParsingJobFile(false);
+      setJobBatchProgressText(null);
+      if (jobFileInputRef.current) jobFileInputRef.current.value = '';
+    }
+  };
+
+  // Download Original Job Posting (PDF/DOCX binary if stored, or raw text fallback)
+  const handleDownloadOriginalJob = (job: JobPostingRequirement) => {
+    if (job.jobFileBase64 && job.jobFileMimeType) {
+      const byteChars = atob(job.jobFileBase64);
+      const byteNumbers = new Array(byteChars.length);
+      for (let i = 0; i < byteChars.length; i++) {
+        byteNumbers[i] = byteChars.charCodeAt(i);
+      }
+      const blob = new Blob([new Uint8Array(byteNumbers)], { type: job.jobFileMimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = job.jobFileName || `${job.title.replace(/\s+/g, '_')}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      return;
+    }
+
+    const content = `${job.title}\n${job.department} · ${job.location} · ${job.contractType}\n\n${job.rawDescription}`;
+    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${job.id}_${job.title.replace(/\s+/g, '_').slice(0, 40)}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Download Structured JSON & Law 65-99 Audit Report for a Job Posting
+  const handleDownloadJobAuditJson = (job: JobPostingRequirement) => {
+    const cleanPayload = {
+      id: job.id,
+      title: job.title,
+      department: job.department,
+      location: job.location,
+      contractType: job.contractType,
+      complianceGuardrails: job.complianceGuardrails,
+      mustHaveCriteria: job.mustHaveCriteria,
+      niceToHaveCriteria: job.niceToHaveCriteria,
+      createdAt: job.createdAt,
+    };
+    const blob = new Blob([JSON.stringify(cleanPayload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Referentiel_Loi6599_${job.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Export All Job Postings as JSON
+  const handleExportAllJobsJson = () => {
+    const exportList = jobs.map(({ jobFileBase64: _b64, ...rest }) => rest);
+    const blob = new Blob([JSON.stringify(exportList, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `MiraStudio_Referentiels_Postes_${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   // Stage 2: Submit & Screen CV Handler
@@ -912,16 +1103,39 @@ ${cand.osintVerification.findings.map((f) => `• ${f}`).join('\n') || 'Aucune m
                 Étage 1 — Référentiels de Poste (JSON) &amp; Filtre Code du Travail (Loi n° 65-99)
               </h2>
               <p className="text-xs text-light-on-surface-variant">
-                Séparation stricte entre critères éliminatoires (Must-Have) et pondérés (Nice-to-Have), avec blocage automatique des critères discriminatoires.
+                Importez une ou plusieurs fiches de poste (PDF, DOCX, TXT) pour extraction JSON (Must-Have vs Nice-to-Have) et blocage automatique des critères discriminatoires.
               </p>
             </div>
-            <button
-              onClick={() => setShowNewJobForm(!showNewJobForm)}
-              className="px-4 py-2 text-xs font-semibold text-white bg-light-primary hover:bg-light-primary-container rounded-lg flex items-center gap-2 cursor-pointer shadow-xs"
-            >
-              <Plus className="w-4 h-4" />
-              <span>{showNewJobForm ? 'Fermer le formulaire' : 'Analyser une Fiche de Poste'}</span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportAllJobsJson}
+                className="px-3.5 py-2 text-xs font-semibold text-light-on-surface bg-light-surface-container-lowest hover:bg-light-surface-container border border-light-outline-variant rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Download className="w-3.5 h-3.5 text-light-primary" />
+                <span>Exporter Référentiels (JSON)</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNewJobForm(true);
+                  setTimeout(() => jobFileInputRef.current?.click(), 50);
+                }}
+                className="px-3.5 py-2 text-xs font-semibold text-light-primary bg-light-secondary-container/60 hover:bg-light-secondary-container border border-light-primary/20 rounded-lg flex items-center gap-1.5 cursor-pointer shadow-xs"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>Importer Fiche (PDF / Lot)</span>
+              </button>
+
+              <button
+                onClick={() => setShowNewJobForm(!showNewJobForm)}
+                className="px-4 py-2 text-xs font-semibold text-white bg-light-primary hover:bg-light-primary-container rounded-lg flex items-center gap-2 cursor-pointer shadow-xs"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{showNewJobForm ? 'Fermer le formulaire' : 'Analyser une Fiche de Poste'}</span>
+              </button>
+            </div>
           </div>
 
           {/* New Job Parsing Form */}
@@ -932,7 +1146,7 @@ ${cand.osintVerification.findings.map((f) => `• ${f}`).join('\n') || 'Aucune m
             >
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-light-on-surface font-headline">
-                  Extraction Structurée IA + Audit Conformité Loi 65-99
+                  Import &amp; Extraction Structurée IA + Audit Conformité Loi 65-99
                 </h3>
                 <button
                   type="button"
@@ -946,6 +1160,52 @@ ${cand.osintVerification.findings.map((f) => `• ${f}`).join('\n') || 'Aucune m
                 >
                   Charger exemple avec mentions discriminatoires à bloquer
                 </button>
+              </div>
+
+              {/* Drag & Drop / Multi-File Upload Zone for Job Postings */}
+              <div
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  handleJobFilesSelected(e.dataTransfer.files);
+                }}
+                onClick={() => jobFileInputRef.current?.click()}
+                className="p-5 rounded-xl border-2 border-dashed border-light-outline-variant hover:border-light-primary bg-light-surface-container-low/60 hover:bg-light-secondary-container/20 transition-all cursor-pointer text-center space-y-1.5"
+              >
+                <input
+                  ref={jobFileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
+                  onChange={(e) => handleJobFilesSelected(e.target.files)}
+                  className="hidden"
+                />
+                {isParsingJobFile ? (
+                  <div className="flex flex-col items-center gap-2 text-light-primary py-1">
+                    <Loader2 className="w-6 h-6 animate-spin" />
+                    <span className="text-xs font-bold">
+                      {jobBatchProgressText || 'Extraction de la fiche de poste par Gemini IA...'}
+                    </span>
+                  </div>
+                ) : (
+                  <>
+                    <div className="w-9 h-9 rounded-full bg-light-secondary-container text-light-primary flex items-center justify-center mx-auto">
+                      <Upload className="w-4 h-4" />
+                    </div>
+                    <div className="text-xs font-bold text-light-on-surface">
+                      Glissez-déposez une ou plusieurs fiches de poste ici, ou cliquez pour parcourir
+                    </div>
+                    <div className="text-[11px] text-light-on-surface-variant">
+                      Formats supportés : <strong>PDF, DOCX, TXT, MD, PNG/JPG</strong> · 1 fichier = pré-remplissage IA · Plusieurs fichiers = <strong>extraction &amp; audit Loi 65-99 en lot</strong>
+                    </div>
+                    {jobFileName && (
+                      <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-mono text-[10px] font-bold mt-1">
+                        <CheckCircle2 className="w-3 h-3" />
+                        <span>Fichier chargé : {jobFileName}</span>
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -1013,7 +1273,7 @@ ${cand.osintVerification.findings.map((f) => `• ${f}`).join('\n') || 'Aucune m
           {activeJob && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-7 p-6 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant space-y-5">
-                <div className="flex items-start justify-between gap-4 pb-4 border-b border-light-outline-variant">
+                <div className="flex flex-wrap items-start justify-between gap-4 pb-4 border-b border-light-outline-variant">
                   <div>
                     <span className="text-[10px] font-mono font-bold text-light-primary uppercase">
                       {activeJob.department} · {activeJob.location}
@@ -1022,9 +1282,30 @@ ${cand.osintVerification.findings.map((f) => `• ${f}`).join('\n') || 'Aucune m
                       {activeJob.title}
                     </h3>
                   </div>
-                  <span className="px-2.5 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold shrink-0">
-                    {activeJob.contractType}
-                  </span>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadOriginalJob(activeJob)}
+                      className="px-2.5 py-1.5 text-[11px] font-semibold bg-light-surface-container-low hover:bg-light-surface-container border border-light-outline-variant rounded-lg flex items-center gap-1.5 cursor-pointer"
+                      title="Télécharger la fiche de poste originale"
+                    >
+                      <Download className="w-3.5 h-3.5 text-light-primary" />
+                      <span>{activeJob.jobFileName ? 'Télécharger PDF/Fiche' : 'Télécharger Fiche'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleDownloadJobAuditJson(activeJob)}
+                      className="px-2.5 py-1.5 text-[11px] font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 rounded-lg flex items-center gap-1.5 cursor-pointer"
+                      title="Télécharger le référentiel JSON Must-Have/Nice-to-Have & Audit Loi 65-99"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>JSON &amp; Audit 65-99</span>
+                    </button>
+                    <span className="px-2.5 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-semibold">
+                      {activeJob.contractType}
+                    </span>
+                  </div>
                 </div>
 
                 {/* Blocked Discriminatory Terms Alert */}

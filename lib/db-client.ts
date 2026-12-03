@@ -185,6 +185,9 @@ export class DatabaseRepository {
           contract_type TEXT,
           linked_scenario_id TEXT,
           raw_description TEXT,
+          job_file_name TEXT,
+          job_file_mime_type TEXT,
+          job_file_base64 TEXT,
           must_have_criteria JSONB,
           nice_to_have_criteria JSONB,
           compliance_guardrails JSONB,
@@ -226,6 +229,9 @@ export class DatabaseRepository {
       await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_name TEXT;`;
       await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_mime_type TEXT;`;
       await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_base64 TEXT;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS job_file_name TEXT;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS job_file_mime_type TEXT;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS job_file_base64 TEXT;`;
 
       await sql`
         CREATE TABLE IF NOT EXISTS upskilling_enrollments (
@@ -989,7 +995,9 @@ export class DatabaseRepository {
         const rows = await sql`
           SELECT id, organization_id as "organizationId", title, department, location,
                  contract_type as "contractType", linked_scenario_id as "linkedScenarioId",
-                 raw_description as "rawDescription", must_have_criteria as "mustHaveCriteria",
+                 raw_description as "rawDescription", job_file_name as "jobFileName",
+                 job_file_mime_type as "jobFileMimeType", job_file_base64 as "jobFileBase64",
+                 must_have_criteria as "mustHaveCriteria",
                  nice_to_have_criteria as "niceToHaveCriteria", compliance_guardrails as "complianceGuardrails",
                  created_at as "createdAt"
           FROM job_postings
@@ -1014,7 +1022,9 @@ export class DatabaseRepository {
         const rows = await sql`
           SELECT id, organization_id as "organizationId", title, department, location,
                  contract_type as "contractType", linked_scenario_id as "linkedScenarioId",
-                 raw_description as "rawDescription", must_have_criteria as "mustHaveCriteria",
+                 raw_description as "rawDescription", job_file_name as "jobFileName",
+                 job_file_mime_type as "jobFileMimeType", job_file_base64 as "jobFileBase64",
+                 must_have_criteria as "mustHaveCriteria",
                  nice_to_have_criteria as "niceToHaveCriteria", compliance_guardrails as "complianceGuardrails",
                  created_at as "createdAt"
           FROM job_postings
@@ -1044,11 +1054,13 @@ export class DatabaseRepository {
         await sql`
           INSERT INTO job_postings (
             id, organization_id, title, department, location, contract_type, linked_scenario_id,
-            raw_description, must_have_criteria, nice_to_have_criteria, compliance_guardrails
+            raw_description, job_file_name, job_file_mime_type, job_file_base64,
+            must_have_criteria, nice_to_have_criteria, compliance_guardrails
           )
           VALUES (
             ${job.id}, ${job.organizationId}, ${job.title}, ${job.department}, ${job.location},
             ${job.contractType}, ${job.linkedScenarioId || null}, ${job.rawDescription},
+            ${job.jobFileName || null}, ${job.jobFileMimeType || null}, ${job.jobFileBase64 || null},
             ${JSON.stringify(job.mustHaveCriteria)}, ${JSON.stringify(job.niceToHaveCriteria)},
             ${JSON.stringify(job.complianceGuardrails)}
           )

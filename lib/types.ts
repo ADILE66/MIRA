@@ -215,6 +215,9 @@ export interface JobPostingRequirement {
   contractType: 'CDI (Loi 65-99)' | 'CDD' | 'ANAPEC / Stage';
   linkedScenarioId?: string;
   rawDescription: string;
+  jobFileName?: string;
+  jobFileMimeType?: string;
+  jobFileBase64?: string;
   mustHaveCriteria: JobCriterion[];
   niceToHaveCriteria: JobCriterion[];
   complianceGuardrails: {
