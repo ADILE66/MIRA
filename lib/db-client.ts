@@ -185,6 +185,11 @@ export class DatabaseRepository {
           contract_type TEXT,
           linked_scenario_id TEXT,
           raw_description TEXT,
+          client_context TEXT,
+          objectives_validated BOOLEAN DEFAULT FALSE,
+          objectives_validated_at TEXT,
+          enable_optional_tests BOOLEAN DEFAULT FALSE,
+          is_archived BOOLEAN DEFAULT FALSE,
           job_file_name TEXT,
           job_file_mime_type TEXT,
           job_file_base64 TEXT,
@@ -213,6 +218,8 @@ export class DatabaseRepository {
           cv_file_name TEXT,
           cv_file_mime_type TEXT,
           cv_file_base64 TEXT,
+          interview_token TEXT,
+          workflow_meta JSONB,
           stage TEXT NOT NULL,
           cv_match_result JSONB,
           osint_verification JSONB,
@@ -229,9 +236,16 @@ export class DatabaseRepository {
       await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_name TEXT;`;
       await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_mime_type TEXT;`;
       await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS cv_file_base64 TEXT;`;
+      await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS interview_token TEXT;`;
+      await sql`ALTER TABLE candidate_applications ADD COLUMN IF NOT EXISTS workflow_meta JSONB;`;
       await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS job_file_name TEXT;`;
       await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS job_file_mime_type TEXT;`;
       await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS job_file_base64 TEXT;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS client_context TEXT;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS objectives_validated BOOLEAN DEFAULT FALSE;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS objectives_validated_at TEXT;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS enable_optional_tests BOOLEAN DEFAULT FALSE;`;
+      await sql`ALTER TABLE job_postings ADD COLUMN IF NOT EXISTS is_archived BOOLEAN DEFAULT FALSE;`;
 
       await sql`
         CREATE TABLE IF NOT EXISTS upskilling_enrollments (
@@ -995,7 +1009,12 @@ export class DatabaseRepository {
         const rows = await sql`
           SELECT id, organization_id as "organizationId", title, department, location,
                  contract_type as "contractType", linked_scenario_id as "linkedScenarioId",
-                 raw_description as "rawDescription", job_file_name as "jobFileName",
+                 raw_description as "rawDescription", client_context as "clientContext",
+                 objectives_validated as "objectivesValidated",
+                 objectives_validated_at as "objectivesValidatedAt",
+                 enable_optional_tests as "enableOptionalTests",
+                 is_archived as "isArchived",
+                 job_file_name as "jobFileName",
                  job_file_mime_type as "jobFileMimeType", job_file_base64 as "jobFileBase64",
                  must_have_criteria as "mustHaveCriteria",
                  nice_to_have_criteria as "niceToHaveCriteria", compliance_guardrails as "complianceGuardrails",
@@ -1022,7 +1041,12 @@ export class DatabaseRepository {
         const rows = await sql`
           SELECT id, organization_id as "organizationId", title, department, location,
                  contract_type as "contractType", linked_scenario_id as "linkedScenarioId",
-                 raw_description as "rawDescription", job_file_name as "jobFileName",
+                 raw_description as "rawDescription", client_context as "clientContext",
+                 objectives_validated as "objectivesValidated",
+                 objectives_validated_at as "objectivesValidatedAt",
+                 enable_optional_tests as "enableOptionalTests",
+                 is_archived as "isArchived",
+                 job_file_name as "jobFileName",
                  job_file_mime_type as "jobFileMimeType", job_file_base64 as "jobFileBase64",
                  must_have_criteria as "mustHaveCriteria",
                  nice_to_have_criteria as "niceToHaveCriteria", compliance_guardrails as "complianceGuardrails",
@@ -1054,18 +1078,27 @@ export class DatabaseRepository {
         await sql`
           INSERT INTO job_postings (
             id, organization_id, title, department, location, contract_type, linked_scenario_id,
-            raw_description, job_file_name, job_file_mime_type, job_file_base64,
+            raw_description, client_context, objectives_validated, objectives_validated_at,
+            enable_optional_tests, is_archived,
+            job_file_name, job_file_mime_type, job_file_base64,
             must_have_criteria, nice_to_have_criteria, compliance_guardrails
           )
           VALUES (
             ${job.id}, ${job.organizationId}, ${job.title}, ${job.department}, ${job.location},
             ${job.contractType}, ${job.linkedScenarioId || null}, ${job.rawDescription},
+            ${job.clientContext || null}, ${Boolean(job.objectivesValidated)}, ${job.objectivesValidatedAt || null},
+            ${Boolean(job.enableOptionalTests)}, ${Boolean(job.isArchived)},
             ${job.jobFileName || null}, ${job.jobFileMimeType || null}, ${job.jobFileBase64 || null},
             ${JSON.stringify(job.mustHaveCriteria)}, ${JSON.stringify(job.niceToHaveCriteria)},
             ${JSON.stringify(job.complianceGuardrails)}
           )
           ON CONFLICT (id) DO UPDATE SET
             title = EXCLUDED.title,
+            client_context = EXCLUDED.client_context,
+            objectives_validated = EXCLUDED.objectives_validated,
+            objectives_validated_at = EXCLUDED.objectives_validated_at,
+            enable_optional_tests = EXCLUDED.enable_optional_tests,
+            is_archived = EXCLUDED.is_archived,
             must_have_criteria = EXCLUDED.must_have_criteria,
             nice_to_have_criteria = EXCLUDED.nice_to_have_criteria;
         `;
@@ -1077,6 +1110,52 @@ export class DatabaseRepository {
     const store = getStore();
     store.jobPostings.unshift(job);
     return job;
+  }
+
+  public async updateJobPosting(
+    id: string,
+    updates: Partial<JobPostingRequirement>,
+    organizationId?: string
+  ): Promise<JobPostingRequirement | null> {
+    const existing = await this.getJobPostingById(id, organizationId);
+    if (!existing) return null;
+
+    const merged: JobPostingRequirement = { ...existing, ...updates };
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`
+          UPDATE job_postings
+          SET title = ${merged.title},
+              department = ${merged.department},
+              location = ${merged.location},
+              contract_type = ${merged.contractType},
+              linked_scenario_id = ${merged.linkedScenarioId || null},
+              raw_description = ${merged.rawDescription},
+              client_context = ${merged.clientContext || null},
+              objectives_validated = ${Boolean(merged.objectivesValidated)},
+              objectives_validated_at = ${merged.objectivesValidatedAt || null},
+              enable_optional_tests = ${Boolean(merged.enableOptionalTests)},
+              is_archived = ${Boolean(merged.isArchived)},
+              must_have_criteria = ${JSON.stringify(merged.mustHaveCriteria)},
+              nice_to_have_criteria = ${JSON.stringify(merged.niceToHaveCriteria)},
+              compliance_guardrails = ${JSON.stringify(merged.complianceGuardrails)}
+          WHERE id = ${id};
+        `;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour updateJobPosting:', err);
+      }
+    }
+
+    const store = getStore();
+    const idx = store.jobPostings.findIndex((j) => j.id === id);
+    if (idx !== -1) {
+      store.jobPostings[idx] = merged;
+    } else {
+      store.jobPostings.unshift(merged);
+    }
+    return merged;
   }
 
   public async getCandidateApplications(organizationId: string, jobPostingId?: string): Promise<CandidateApplication[]> {
@@ -1092,6 +1171,7 @@ export class DatabaseRepository {
                      cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
                      anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
                      cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
+                     interview_token as "interviewInviteToken", workflow_meta as "workflowMeta",
                      stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
                      psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
                      simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
@@ -1108,6 +1188,7 @@ export class DatabaseRepository {
                      cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
                      anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
                      cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
+                     interview_token as "interviewInviteToken", workflow_meta as "workflowMeta",
                      stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
                      psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
                      simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
@@ -1141,6 +1222,7 @@ export class DatabaseRepository {
                  cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
                  anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
                  cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
+                 interview_token as "interviewInviteToken", workflow_meta as "workflowMeta",
                  stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
                  psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
                  simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
@@ -1167,6 +1249,41 @@ export class DatabaseRepository {
     return cand ? { ...cand } : null;
   }
 
+  public async getCandidateByInterviewToken(token: string): Promise<CandidateApplication | null> {
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        const rows = await sql`
+          SELECT id, job_posting_id as "jobPostingId", organization_id as "organizationId",
+                 anonymized_code as "anonymizedCode", candidate_real_name as "candidateRealName",
+                 email, phone, linkedin_url as "linkedinUrl", cndp_consent_accepted as "cndpConsentAccepted",
+                 cndp_consent_timestamp as "cndpConsentTimestamp", raw_cv_text as "rawCvText",
+                 anonymized_cv_text as "anonymizedCvText", masked_fields as "maskedFields",
+                 cv_file_name as "cvFileName", cv_file_mime_type as "cvFileMimeType", cv_file_base64 as "cvFileBase64",
+                 interview_token as "interviewInviteToken", workflow_meta as "workflowMeta",
+                 stage, cv_match_result as "cvMatchResult", osint_verification as "osintVerification",
+                 psychometric_result as "psychometricResult", simulation_session_id as "simulationSessionId",
+                 simulation_score as "simulationScore", video_interview_result as "videoInterviewResult",
+                 final_interview_slot as "finalInterviewSlot", polite_rejection_draft as "politeRejectionDraft",
+                 created_at as "createdAt"
+          FROM candidate_applications
+          WHERE interview_token = ${token}
+          LIMIT 1;
+        `;
+        if (rows.length > 0) {
+          return rows[0] as unknown as CandidateApplication;
+        }
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour getCandidateByInterviewToken:', err);
+      }
+    }
+
+    const store = getStore();
+    const cand = store.candidateApplications.find((c) => c.interviewInviteToken === token);
+    return cand ? { ...cand } : null;
+  }
+
   public async createCandidateApplication(cand: CandidateApplication): Promise<CandidateApplication> {
     const sql = this.getClient();
     if (sql) {
@@ -1177,6 +1294,7 @@ export class DatabaseRepository {
             id, job_posting_id, organization_id, anonymized_code, candidate_real_name,
             email, phone, linkedin_url, cndp_consent_accepted, cndp_consent_timestamp,
             raw_cv_text, anonymized_cv_text, masked_fields, cv_file_name, cv_file_mime_type, cv_file_base64,
+            interview_token, workflow_meta,
             stage, cv_match_result,
             osint_verification, psychometric_result, simulation_session_id, simulation_score,
             video_interview_result, final_interview_slot, polite_rejection_draft
@@ -1187,6 +1305,8 @@ export class DatabaseRepository {
             ${cand.cndpConsentAccepted}, ${cand.cndpConsentTimestamp}, ${cand.rawCvText},
             ${cand.anonymizedCvText}, ${JSON.stringify(cand.maskedFields)},
             ${cand.cvFileName || null}, ${cand.cvFileMimeType || null}, ${cand.cvFileBase64 || null},
+            ${cand.interviewInviteToken || null},
+            ${cand.workflowMeta ? JSON.stringify(cand.workflowMeta) : null},
             ${cand.stage},
             ${JSON.stringify(cand.cvMatchResult)}, ${JSON.stringify(cand.osintVerification)},
             ${cand.psychometricResult ? JSON.stringify(cand.psychometricResult) : null},
@@ -1196,6 +1316,8 @@ export class DatabaseRepository {
           )
           ON CONFLICT (id) DO UPDATE SET
             stage = EXCLUDED.stage,
+            interview_token = COALESCE(EXCLUDED.interview_token, candidate_applications.interview_token),
+            workflow_meta = EXCLUDED.workflow_meta,
             cv_match_result = EXCLUDED.cv_match_result,
             psychometric_result = EXCLUDED.psychometric_result,
             video_interview_result = EXCLUDED.video_interview_result,
@@ -1227,6 +1349,8 @@ export class DatabaseRepository {
         await sql`
           UPDATE candidate_applications
           SET stage = ${merged.stage},
+              interview_token = ${merged.interviewInviteToken || null},
+              workflow_meta = ${merged.workflowMeta ? JSON.stringify(merged.workflowMeta) : null},
               cv_match_result = ${JSON.stringify(merged.cvMatchResult)},
               osint_verification = ${JSON.stringify(merged.osintVerification)},
               psychometric_result = ${merged.psychometricResult ? JSON.stringify(merged.psychometricResult) : null},

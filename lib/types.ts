@@ -215,6 +215,11 @@ export interface JobPostingRequirement {
   contractType: 'CDI (Loi 65-99)' | 'CDD' | 'ANAPEC / Stage';
   linkedScenarioId?: string;
   rawDescription: string;
+  clientContext?: string;
+  objectivesValidated?: boolean;
+  objectivesValidatedAt?: string;
+  enableOptionalTests?: boolean;
+  isArchived?: boolean;
   jobFileName?: string;
   jobFileMimeType?: string;
   jobFileBase64?: string;
@@ -247,7 +252,23 @@ export type CandidateFunnelStage =
   | 'rejected_tests'
   | 'video_completed'
   | 'finalist'
-  | 'scheduled';
+  | 'proposed_client'
+  | 'scheduled'
+  | 'archived';
+
+export interface CandidateWorkflowMeta {
+  isArchived?: boolean;
+  archivedReason?: string;
+  archivedAt?: string;
+  proposedToClient?: boolean;
+  proposedToClientAt?: string;
+  clientFeedbackNote?: string;
+  candidateReplyStatus?: 'pending' | 'drafted' | 'sent';
+  candidateReplyType?: 'invite_ai' | 'invite_client_rdv' | 'rejection' | 'custom';
+  candidateReplySubject?: string;
+  candidateReplyMessage?: string;
+  candidateReplyUpdatedAt?: string;
+}
 
 export interface CandidateApplication {
   id: string;
@@ -266,6 +287,8 @@ export interface CandidateApplication {
   cvFileName?: string;
   cvFileMimeType?: string;
   cvFileBase64?: string;
+  interviewInviteToken?: string;
+  workflowMeta?: CandidateWorkflowMeta;
   stage: CandidateFunnelStage;
   cvMatchResult: {
     overallScore: number; // 0-100

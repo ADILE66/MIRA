@@ -4,6 +4,10 @@ import { resolveAuthContext, enforceTenantIsolation } from '@/lib/auth';
 import { anonymizeCandidateCv, matchAnonymizedCv } from '@/lib/recruitment-engine';
 import { CandidateApplication } from '@/lib/types';
 
+function createInterviewToken(): string {
+  return `ent-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const auth = resolveAuthContext(req);
@@ -27,19 +31,46 @@ export async function POST(req: NextRequest) {
     const {
       organizationId,
       jobPostingId,
-      candidateRealName,
-      email,
-      phone = '',
-      linkedinUrl = '',
-      rawCvText,
-      cndpConsentAccepted,
-      cvFileName,
-      cvFileMimeType,
-      cvFileBase64,
+      sourceCandidateId,
+      candidateRealName: inputName,
+      email: inputEmail,
+      phone: inputPhone = '',
+      linkedinUrl: inputLinkedin = '',
+      rawCvText: inputRawCvText,
+      cndpConsentAccepted: inputConsent,
+      cvFileName: inputFileName,
+      cvFileMimeType: inputFileMimeType,
+      cvFileBase64: inputFileBase64,
     } = body;
 
     const targetOrgId = organizationId || auth.organizationId;
     enforceTenantIsolation(auth, targetOrgId, 'Candidature');
+
+    let candidateRealName = inputName;
+    let email = inputEmail;
+    let phone = inputPhone;
+    let linkedinUrl = inputLinkedin;
+    let rawCvText = inputRawCvText;
+    let cndpConsentAccepted = Boolean(inputConsent);
+    let cvFileName = inputFileName;
+    let cvFileMimeType = inputFileMimeType;
+    let cvFileBase64 = inputFileBase64;
+
+    if (sourceCandidateId) {
+      const source = await db.getCandidateApplicationById(sourceCandidateId, targetOrgId);
+      if (!source) {
+        return NextResponse.json({ error: 'Profil Base CV introuvable.' }, { status: 404 });
+      }
+      candidateRealName = source.candidateRealName;
+      email = source.email;
+      phone = source.phone || '';
+      linkedinUrl = source.linkedinUrl || '';
+      rawCvText = source.rawCvText;
+      cndpConsentAccepted = source.cndpConsentAccepted ?? true;
+      cvFileName = source.cvFileName;
+      cvFileMimeType = source.cvFileMimeType;
+      cvFileBase64 = source.cvFileBase64;
+    }
 
     if (!cndpConsentAccepted) {
       return NextResponse.json(
@@ -80,8 +111,10 @@ export async function POST(req: NextRequest) {
     });
 
     const randomNum = Math.floor(100 + Math.random() * 899);
+    const passedFirstScreen = cvMatchResult.passedMustHaves && cvMatchResult.overallScore >= 60;
+
     const newApplication: CandidateApplication = {
-      id: `cand-${Date.now()}`,
+      id: `cand-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       jobPostingId: job.id,
       organizationId: targetOrgId,
       anonymizedCode: `CAND-2026-${randomNum}`,
@@ -100,7 +133,14 @@ export async function POST(req: NextRequest) {
         typeof cvFileBase64 === 'string' && cvFileBase64.length <= 2_000_000
           ? cvFileBase64
           : undefined,
-      stage: cvMatchResult.passedMustHaves && cvMatchResult.overallScore >= 60 ? 'cv_screened' : 'rejected_cv',
+      interviewInviteToken: createInterviewToken(),
+      workflowMeta: {
+        isArchived: false,
+        proposedToClient: false,
+        candidateReplyStatus: 'pending',
+        candidateReplyType: passedFirstScreen ? 'invite_ai' : 'rejection',
+      },
+      stage: passedFirstScreen ? 'cv_screened' : 'rejected_cv',
       cvMatchResult,
       osintVerification,
       politeRejectionDraft,
@@ -128,10 +168,15 @@ export async function PATCH(req: NextRequest) {
       organizationId,
       stage,
       finalInterviewSlot,
+      clearInterviewSlot,
       humanRecruiterScore,
       humanRecruiterNotes,
       simulationSessionId,
       simulationScore,
+      workflowMeta,
+      ensureInviteToken,
+      rescreen,
+      politeRejectionDraft,
     } = body;
 
     const targetOrgId = organizationId || auth.organizationId;
@@ -148,12 +193,54 @@ export async function PATCH(req: NextRequest) {
 
     const updates: Partial<CandidateApplication> = {};
     if (stage) updates.stage = stage;
-    if (finalInterviewSlot) {
-      updates.finalInterviewSlot = finalInterviewSlot;
-      updates.stage = 'scheduled';
+    if (typeof politeRejectionDraft === 'string') updates.politeRejectionDraft = politeRejectionDraft;
+
+    if (ensureInviteToken && !existing.interviewInviteToken) {
+      updates.interviewInviteToken = createInterviewToken();
     }
+
+    if (clearInterviewSlot) {
+      updates.finalInterviewSlot = undefined;
+    } else if (finalInterviewSlot) {
+      updates.finalInterviewSlot = finalInterviewSlot;
+      if (!stage) updates.stage = 'scheduled';
+    }
+
     if (simulationSessionId) updates.simulationSessionId = simulationSessionId;
     if (typeof simulationScore === 'number') updates.simulationScore = simulationScore;
+
+    if (workflowMeta && typeof workflowMeta === 'object') {
+      const mergedMeta = {
+        ...(existing.workflowMeta || {}),
+        ...workflowMeta,
+      };
+      if (workflowMeta.proposedToClient === true && !mergedMeta.proposedToClientAt) {
+        mergedMeta.proposedToClientAt = new Date().toISOString();
+      }
+      if (workflowMeta.isArchived === true && !mergedMeta.archivedAt) {
+        mergedMeta.archivedAt = new Date().toISOString();
+      }
+      updates.workflowMeta = mergedMeta;
+    }
+
+    if (rescreen) {
+      const job = await db.getJobPostingById(existing.jobPostingId, targetOrgId);
+      if (job) {
+        const { cvMatchResult, osintVerification, politeRejectionDraft: newRejection } = await matchAnonymizedCv({
+          anonymizedCvText: existing.anonymizedCvText,
+          job,
+          linkedinUrl: existing.linkedinUrl,
+          cndpConsentAccepted: existing.cndpConsentAccepted,
+        });
+        updates.cvMatchResult = cvMatchResult;
+        updates.osintVerification = osintVerification;
+        updates.politeRejectionDraft = newRejection;
+        if (!stage) {
+          updates.stage =
+            cvMatchResult.passedMustHaves && cvMatchResult.overallScore >= 60 ? 'cv_screened' : 'rejected_cv';
+        }
+      }
+    }
 
     if (existing.videoInterviewResult && (humanRecruiterScore !== undefined || humanRecruiterNotes !== undefined)) {
       updates.videoInterviewResult = {
