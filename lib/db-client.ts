@@ -19,8 +19,6 @@ import {
   INITIAL_USERS,
   INITIAL_KNOWLEDGE_DOCUMENTS,
   INITIAL_SCENARIOS,
-  INITIAL_JOB_POSTINGS,
-  INITIAL_CANDIDATE_APPLICATIONS,
   INITIAL_UPSKILLING_ENROLLMENTS,
   INITIAL_BUSINESS_GAME_COHORTS,
   INITIAL_ONBOARDING_TRACKS,
@@ -354,55 +352,8 @@ export class DatabaseRepository {
         }
       }
 
-      // 3. Check if job_postings need seeding (runs independently for existing DBs)
-      const existingJobs = await sql`SELECT COUNT(*)::int as count FROM job_postings;`;
-      if (existingJobs[0]?.count === 0) {
-        for (const job of INITIAL_JOB_POSTINGS) {
-          await sql`
-            INSERT INTO job_postings (
-              id, organization_id, title, department, location, contract_type, linked_scenario_id,
-              raw_description, must_have_criteria, nice_to_have_criteria, compliance_guardrails
-            )
-            VALUES (
-              ${job.id}, ${job.organizationId}, ${job.title}, ${job.department}, ${job.location},
-              ${job.contractType}, ${job.linkedScenarioId || null}, ${job.rawDescription},
-              ${JSON.stringify(job.mustHaveCriteria)}, ${JSON.stringify(job.niceToHaveCriteria)},
-              ${JSON.stringify(job.complianceGuardrails)}
-            )
-            ON CONFLICT (id) DO NOTHING;
-          `;
-        }
-      }
-
-      // 4. Check if candidate_applications need seeding
-      const existingCandidates = await sql`SELECT COUNT(*)::int as count FROM candidate_applications;`;
-      if (existingCandidates[0]?.count === 0) {
-        for (const cand of INITIAL_CANDIDATE_APPLICATIONS) {
-          await sql`
-            INSERT INTO candidate_applications (
-              id, job_posting_id, organization_id, anonymized_code, candidate_real_name,
-              email, phone, linkedin_url, cndp_consent_accepted, cndp_consent_timestamp,
-              raw_cv_text, anonymized_cv_text, masked_fields, stage, cv_match_result,
-              osint_verification, psychometric_result, simulation_session_id, simulation_score,
-              video_interview_result, final_interview_slot, polite_rejection_draft
-            )
-            VALUES (
-              ${cand.id}, ${cand.jobPostingId}, ${cand.organizationId}, ${cand.anonymizedCode},
-              ${cand.candidateRealName}, ${cand.email}, ${cand.phone}, ${cand.linkedinUrl || null},
-              ${cand.cndpConsentAccepted}, ${cand.cndpConsentTimestamp}, ${cand.rawCvText},
-              ${cand.anonymizedCvText}, ${JSON.stringify(cand.maskedFields)}, ${cand.stage},
-              ${JSON.stringify(cand.cvMatchResult)}, ${JSON.stringify(cand.osintVerification)},
-              ${cand.psychometricResult ? JSON.stringify(cand.psychometricResult) : null},
-              ${cand.simulationSessionId || null}, ${cand.simulationScore ?? null},
-              ${cand.videoInterviewResult ? JSON.stringify(cand.videoInterviewResult) : null},
-              ${cand.finalInterviewSlot || null}, ${cand.politeRejectionDraft || null}
-            )
-            ON CONFLICT (id) DO NOTHING;
-          `;
-        }
-      }
-
-      // 5. Check if upskilling_enrollments need seeding
+      // 3. Recruitment tables stay empty until user imports or creates real data
+      // 4. Check if upskilling_enrollments need seeding
       const existingUpskill = await sql`SELECT COUNT(*)::int as count FROM upskilling_enrollments;`;
       if (existingUpskill[0]?.count === 0) {
         for (const u of INITIAL_UPSKILLING_ENROLLMENTS) {
@@ -1023,7 +974,7 @@ export class DatabaseRepository {
           WHERE organization_id = ${organizationId}
           ORDER BY created_at DESC;
         `;
-        if (rows.length > 0) return rows as unknown as JobPostingRequirement[];
+        return rows as unknown as JobPostingRequirement[];
       } catch (err) {
         console.warn('[DATABASE] Repli mémoire pour getJobPostings:', err);
       }
@@ -1198,7 +1149,7 @@ export class DatabaseRepository {
               WHERE organization_id = ${organizationId}
               ORDER BY created_at DESC;
             `;
-        if (rows.length > 0) return rows as unknown as CandidateApplication[];
+        return rows as unknown as CandidateApplication[];
       } catch (err) {
         console.warn('[DATABASE] Repli mémoire pour getCandidateApplications:', err);
       }
@@ -1208,6 +1159,46 @@ export class DatabaseRepository {
     return store.candidateApplications.filter(
       (c) => c.organizationId === organizationId && (!jobPostingId || c.jobPostingId === jobPostingId)
     );
+  }
+
+  public async deleteJobPosting(id: string, organizationId?: string): Promise<boolean> {
+    const existing = await this.getJobPostingById(id, organizationId);
+    if (!existing) return false;
+
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`DELETE FROM candidate_applications WHERE job_posting_id = ${id};`;
+        await sql`DELETE FROM job_postings WHERE id = ${id};`;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour deleteJobPosting:', err);
+      }
+    }
+
+    const store = getStore();
+    store.candidateApplications = store.candidateApplications.filter((c) => c.jobPostingId !== id);
+    store.jobPostings = store.jobPostings.filter((j) => j.id !== id);
+    return true;
+  }
+
+  public async deleteCandidateApplication(id: string, organizationId?: string): Promise<boolean> {
+    const existing = await this.getCandidateApplicationById(id, organizationId);
+    if (!existing) return false;
+
+    const sql = this.getClient();
+    if (sql) {
+      try {
+        await this.ensureSchema();
+        await sql`DELETE FROM candidate_applications WHERE id = ${id};`;
+      } catch (err) {
+        console.warn('[DATABASE] Repli mémoire pour deleteCandidateApplication:', err);
+      }
+    }
+
+    const store = getStore();
+    store.candidateApplications = store.candidateApplications.filter((c) => c.id !== id);
+    return true;
   }
 
   public async getCandidateApplicationById(id: string, organizationId?: string): Promise<CandidateApplication | null> {

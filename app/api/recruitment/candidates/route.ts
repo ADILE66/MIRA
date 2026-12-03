@@ -261,3 +261,27 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const auth = resolveAuthContext(req);
+    const candidateId = req.nextUrl.searchParams.get('candidateId');
+    const targetOrgId = req.nextUrl.searchParams.get('organizationId') || auth.organizationId;
+    enforceTenantIsolation(auth, targetOrgId, 'Candidature');
+
+    if (!candidateId) {
+      return NextResponse.json({ error: 'candidateId requis.' }, { status: 400 });
+    }
+
+    const deleted = await db.deleteCandidateApplication(candidateId, targetOrgId);
+    if (!deleted) {
+      return NextResponse.json({ error: 'Candidat introuvable.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, deletedId: candidateId });
+  } catch (error: unknown) {
+    const status = (error as { status?: number })?.status || 500;
+    const msg = error instanceof Error ? error.message : 'Erreur suppression candidature.';
+    return NextResponse.json({ error: msg }, { status });
+  }
+}

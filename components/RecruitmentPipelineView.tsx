@@ -279,6 +279,24 @@ export default function RecruitmentPipelineView({
         </div>
       ) : (
         <>
+          {!activeJob && activeStep !== 'step1_job' && (
+            <div className="p-10 rounded-xl bg-light-surface-container-lowest border border-light-outline-variant text-center space-y-3">
+              <div className="text-sm font-bold text-light-on-surface">
+                Aucune fiche de poste active
+              </div>
+              <p className="text-xs text-light-on-surface-variant">
+                Commencez par importer ou créer une fiche de poste à l&apos;Étape 1 pour lancer le pipeline.
+              </p>
+              <button
+                type="button"
+                onClick={() => setActiveStep('step1_job')}
+                className="px-4 py-2 text-xs font-semibold text-white bg-light-primary rounded-lg cursor-pointer"
+              >
+                Aller à l&apos;Étape 1 : Poste &amp; Objectifs
+              </button>
+            </div>
+          )}
+
           {activeStep === 'step1_job' && (
             <Step1JobAndObjectives
               organizationId={organizationId}

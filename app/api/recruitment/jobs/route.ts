@@ -153,3 +153,27 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: msg }, { status });
   }
 }
+
+export async function DELETE(req: NextRequest) {
+  try {
+    const auth = resolveAuthContext(req);
+    const jobId = req.nextUrl.searchParams.get('jobId');
+    const targetOrgId = req.nextUrl.searchParams.get('organizationId') || auth.organizationId;
+    enforceTenantIsolation(auth, targetOrgId, 'Fiche de poste');
+
+    if (!jobId) {
+      return NextResponse.json({ error: 'jobId requis.' }, { status: 400 });
+    }
+
+    const deleted = await db.deleteJobPosting(jobId, targetOrgId);
+    if (!deleted) {
+      return NextResponse.json({ error: 'Fiche de poste introuvable.' }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true, deletedId: jobId });
+  } catch (error: unknown) {
+    const status = (error as { status?: number })?.status || 500;
+    const msg = error instanceof Error ? error.message : 'Erreur suppression fiche de poste.';
+    return NextResponse.json({ error: msg }, { status });
+  }
+}

@@ -71,6 +71,12 @@ export default function Step1JobAndObjectives({
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
+    if (jobs.length === 0) {
+      setShowNewForm(true);
+    }
+  }, [jobs.length]);
+
+  useEffect(() => {
     if (!activeJob) return;
     setEditContext(activeJob.clientContext || '');
     setEditDesc(activeJob.rawDescription || '');

@@ -336,22 +336,8 @@ export default function Step2CvPoolAndUpload({
 
           {showManualForm && (
             <form onSubmit={handleManualSubmit} className="space-y-3 pt-2 border-t border-light-outline-variant">
-              <div className="flex justify-between items-center text-[11px]">
-                <span className="font-semibold text-light-on-surface-variant">Saisie manuelle ou démo :</span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCvName('Salma El Fassi');
-                    setCvEmail('salma.elfassi@exemple.ma');
-                    setCvPhone('+212 6 61 23 45 67');
-                    setCvText(
-                      `Master Management / École d'Ingénieur. 6 ans d'expérience confirmée sur des enjeux similaires au poste ${activeJob.title}. Anglais courant (C1), français natif. Réalisations chiffrées (+35% de performance commerciale, gestion grands comptes).`
-                    );
-                  }}
-                  className="font-semibold text-emerald-700 hover:underline cursor-pointer"
-                >
-                  + Remplir profil exemple
-                </button>
+              <div className="text-[11px] font-semibold text-light-on-surface-variant">
+                Saisie manuelle d&apos;une candidature :
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                 <input
